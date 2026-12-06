@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminology PR review</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <h1>Terminology PR review</h1>
+      <a id="pr-link" hidden target="_blank" rel="noopener"></a>
+    </div>
+    <div class="actions">
+      <button class="primary" id="start" disabled>Start live app</button>
+      <button id="stop" hidden>Stop live app</button>
+    </div>
+  </header>
+  <main>
+    <section class="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading">
+        <h2 id="architecture-title">Architecture</h2>
+        <p class="hint">Changed in PR <span class="sample-changed"></span> Active step <span class="sample-active"></span></p>
+      </div>
+      <ol id="architecture" class="layers" aria-label="Data flow"></ol>
+      <div id="components" class="components"></div>
+    </section>
+
+    <section class="story" aria-labelledby="story-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="story-title">Partial search</h2>
+          <p id="behavior" class="hint"></p>
+        </div>
+        <button id="behavior-comment" disabled>Comment on behavior</button>
+      </div>
+      <ol id="storyboard" class="storyboard" aria-label="Walkthrough frames"></ol>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div class="workbench">
+      <section class="panel app-panel" aria-labelledby="live-title">
+        <div class="section-heading">
+          <h2 id="live-title">Live app</h2>
+          <label><input id="follow" type="checkbox" checked> Follow app actions</label>
+        </div>
+        <div id="launch-prompt" class="launch-prompt">
+          <p>Start Terminology with a temporary database.</p>
+          <p>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
+        </div>
+        <iframe id="preview" title="Live Terminology" sandbox="allow-forms allow-scripts allow-same-origin" hidden></iframe>
+        <div class="observed">
+          <h3>Observed in the live app</h3>
+          <pre id="observed" aria-live="polite">Waiting for an app action.</pre>
+        </div>
+      </section>
+      <section class="panel code-panel" aria-labelledby="code-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="code-title">Code</h2>
+            <p id="file" class="file"></p>
+          </div>
+          <div class="actions">
+            <button id="edit" disabled>Edit live file</button>
+            <button id="save" class="primary" hidden>Save live file</button>
+            <button id="original" hidden>View reviewed code</button>
+          </div>
+        </div>
+        <p class="explanation" id="explanation"></p>
+        <div id="code" class="source" aria-label="Reviewed source code"></div>
+        <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
+      </section>
+    </div>
+    <footer>
+      <a id="test-link" target="_blank" rel="noopener" hidden>Open browser test</a>
+      <button id="overall-comment" disabled>Comment on PR</button>
+    </footer>
+  </main>
+
+  <dialog id="comment">
+    <form id="comment-form">
+      <div class="section-heading">
+        <h2 id="comment-title">Draft comment</h2>
+        <button id="close-comment" type="button" aria-label="Close comment">Close</button>
+      </div>
+      <p id="destination" class="hint"></p>
+      <label for="comment-text">Comment</label>
+      <textarea id="comment-text" rows="6" maxlength="10000" required></textarea>
+      <pre id="comment-preview" hidden></pre>
+      <p id="comment-error" role="alert"></p>
+      <div class="actions">
+        <button id="back-to-draft" type="button" hidden>Edit draft</button>
+        <button id="preview-comment" type="submit" class="primary">Preview</button>
+        <button id="send-comment" type="button" class="primary" hidden>Send to GitHub</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
