@@ -29,16 +29,15 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 ## Walk through one change
 
 1. Pan or zoom the architecture board. Select **Frontend**, **API**, or **Neo4j**
-   to show its storyboard below the live app. Scroll through the steps or use
-   **Previous step** and **Next step**. The screenshot and highlighted code stay
-   in view and update together. Use **Open in editor**
-   to jump to the file and line. Use **Back to architecture** to choose another layer.
-   In the live app, search for `base` and open **Graph database**.
-2. In the **API** storyboard, use **Open in editor** on **Build the term query**.
-   Choose **Edit live file** and change `CONTAINS` to
-   `STARTS WITH` on the search query. Save, allow the API to reload, and search
-   for `base` again. It should return no matches. A search for `graph` should
-   still find **Graph database**.
+   to show its storyboard. Use live Terminology on the left. Select a step and
+   a related function to see the reviewed code on the right. With **Follow app
+   actions** on, searching for `base` and opening **Graph database** selects the
+   matching steps for the current layer.
+2. In the **API** storyboard, select **Build the term query**. **Open in editor**
+   opens the file and line in VS Code through a `vscode://` link. The file is in
+   the live worktree. **Edit in browser** opens the same live file in the reviewer.
+   Change `CONTAINS` to `STARTS WITH`, save, and allow the API to reload. Search
+   for `base` again to see no matches. Search for `graph` to find **Graph database**.
 3. Select **View reviewed code** and use the **+** on a line from the PR diff.
    **Comment on behavior** adds a conversation comment with the frame in its
    draft. **Comment on PR** starts a general conversation comment. Each route

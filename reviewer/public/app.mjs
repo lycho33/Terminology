@@ -1,14 +1,13 @@
 const byId = (id) => document.getElementById(id);
 const state = {
   review: null,
-  stage: null,
+  frame: null,
   layer: null,
   file: null,
   source: null,
   live: null,
   editing: false,
   editDrafts: new Map(),
-  observations: new Map(),
   comment: null,
   sourceRequest: 0,
 };
@@ -64,138 +63,84 @@ function renderNavigation() {
   }
 }
 
-const screenshots = {
-  type: "The search field contains ‘base’.",
-  submit: "The app shows Searching while it waits for a response.",
-  match: "Graph database appears in the search results.",
-  open: "The selected term opens with its definition.",
-};
+const storyList = byId("storyboard");
+let storyFrames = [];
 
 function workflowFor(layer) {
-  const { layers, steps } = state.review.pilot;
-  const [input, submit, query, select] = steps;
-  const step = (source, image, name = source.label, detail = source.note) => ({
-    ...source, image, name, detail,
-  });
+  const { layers } = state.review.pilot;
+  const [frontend, api, data] = layers;
+  const [terms, provider, hooks, actions] = frontend.files.map(({ path }) => path);
+  const [route] = api.files.map(({ path }) => path);
+  const [database] = data.files.map(({ path }) => path);
+  const scope = (name, path, start, end, line, detail) => ({ name, path, start, end, line, detail });
+  const frame = (name, detail, event, ...functions) => ({ name, detail, event, functions });
+
+  const searchRoute = (line, detail) => scope("search_terms", route, 64, 77, line, detail);
+  const queryRows = (line, detail) => scope("query_rows", database, 12, 16, line, detail);
   if (layer.id === "frontend") {
     return [
-      step(input, "type"),
-      step(submit, "submit"),
-      step({ ...select, line: 485 }, "match", "Show matching terms", "Render a card for each matching term."),
-      step(select, "open"),
+      frame("Type a fragment", "Type base in the search field.", "type",
+        scope("handleChange", terms, 16, 19, 17, "Store the text in local form state and clear the validation message.")),
+      frame("Submit search", "Select Search to send the fragment.", "submit",
+        scope("handleSearchSubmit", terms, 21, 35, 25, "Trim the text and store it as the submitted search."),
+        scope("TermProvider", provider, 12, 25, 25, "Pass the submitted search text to the query hook."),
+        scope("useSearchTerm", hooks, 29, 39, 34, "Key the query by the fragment and call searchTerms."),
+        scope("searchTerms", actions, 11, 46, 17, "Send the fragment as the q parameter and check the response.")),
+      frame("Show matching terms", "Look for Graph database in the results.", "match",
+        scope("TermsList", terms, 481, 490, 485, "Render one card for each result when the query succeeds.")),
+      frame("Open a term", "Select Graph database to see its definition.", "open",
+        scope("handleClick", terms, 492, 499, 497, "Select the full term name and clear the search results."),
+        scope("useFetchTerm", hooks, 18, 27, 23, "Use the selected name to fetch its details."),
+        scope("getTerm", actions, 49, 59, 51, "Send a detail request for the full name.")),
     ];
   }
   if (layer.id === "api") {
-    const route = layer.files[0];
-    const [adapter] = layers.find(({ id }) => id === "data").files;
     return [
-      step(route, "submit", "Receive the search request", "Read q=base from the GET request."),
-      step(query, "submit", "Build the term query", "Use a parameter to match part of a term name, ignoring case."),
-      step({ ...adapter, line: 15 }, "submit", "Run the graph query", "Pass the Cypher query and its parameters to the Neo4j driver."),
-      step({ ...route, line: 77 }, "match", "Return the results", "Send the matching terms to the browser."),
+      frame("Receive the search request", "Select Search to send a GET request with q=base.", "submit",
+        searchRoute(65, "FastAPI passes the q parameter and the database driver to search_terms.")),
+      frame("Build the term query", "Compare the fragment with each term name.",
+        null, searchRoute(70, "Match part of the name without regard to case.")),
+      frame("Run the graph query", "Pass the query and its parameters to Neo4j.", null,
+        queryRows(15, "The driver runs the parameterized query.")),
+      frame("Return the results", "The live app shows the matching terms or an error.", "match",
+        searchRoute(77, "Convert the rows to term records. Return HTTP 404 when there are no matches.")),
     ];
   }
-  const adapter = layer.files[0];
   return [
-    step({ ...adapter, line: 15 }, "submit", "Read graph records", "Ask Neo4j to run the query with the supplied search text."),
-    step({ ...adapter, line: 16 }, "match", "Return rows to the API", "Convert the matching graph records to dictionaries."),
+    frame("Read graph records", "Select Search to run the graph query.", "submit",
+      queryRows(15, "Pass the query and its parameters to the Neo4j driver.")),
+    frame("Return rows to the API", "The app can show the match after the API sends the response.", "match",
+      queryRows(16, "Convert the graph records to dictionaries for the API.")),
   ];
 }
 
-const storyList = byId("storyboard");
-const storyStage = byId("story-stage");
-const stackedStory = matchMedia("(max-width: 999px)");
-const shortStory = matchMedia("(max-height: 520px)");
-let storyFrames = [];
-let storySources = new Map();
-let activeFrame = -1;
-
-function showFrame(index) {
-  if (index === activeFrame || !storyFrames[index]) return;
-  activeFrame = index;
+function selectFrame(index) {
   const frame = storyFrames[index];
-
+  state.frame = frame;
   for (const [step, item] of Array.from(storyList.children).entries()) {
     const control = item.querySelector("button");
     if (step === index) control.setAttribute("aria-current", "step");
     else control.removeAttribute("aria-current");
   }
-  byId("frame-count").textContent = "Step " + (index + 1) + " of " + storyFrames.length;
-  byId("frame-title").textContent = frame.name;
-  byId("previous-frame").disabled = index === 0;
-  byId("next-frame").disabled = index === storyFrames.length - 1;
-  byId("frame-open").setAttribute("aria-label", "Open in editor for " + frame.name);
-
-  byId("frame-image").src = "/frames/" + frame.image + ".png";
-  byId("frame-caption").textContent = screenshots[frame.image];
-  byId("frame-file").textContent = frame.path + ":" + frame.line;
-  byId("frame-code").toggleAttribute("data-changed", changed(frame.path));
-  const excerpt = byId("frame-excerpt");
-  excerpt.setAttribute("aria-label", "Reviewed code for " + frame.name);
-  excerpt.textContent = "Loading reviewed code…";
-  const sources = storySources;
-  if (!sources.has(frame.path)) {
-    sources.set(frame.path, request("/api/source?" + new URLSearchParams({ path: frame.path })));
-  }
-  sources.get(frame.path).then(({ reviewed }) => {
-    if (storyFrames[activeFrame] !== frame) return;
-    const start = Math.max(0, frame.line - 4);
-    excerpt.replaceChildren(...reviewed.split("\n").slice(start, frame.line + 4).map((line, offset) =>
-      sourceRow(line, start + offset + 1, frame.line)));
-    const line = excerpt.querySelector("[data-active]");
-    excerpt.scrollTop = line ? line.offsetTop - excerpt.clientHeight / 2 + line.offsetHeight / 2 : 0;
-  }).catch((error) => {
-    if (storyFrames[activeFrame] === frame) excerpt.textContent = error.message;
-    sources.delete(frame.path);
+  byId("step-description").textContent = frame.detail;
+  const controls = frame.functions.map((fn) => {
+    const control = button(fn.name, "function-button", () => selectFunction(fn));
+    control.setAttribute("aria-controls", "code");
+    return control;
   });
+  byId("functions").replaceChildren(...controls);
+  return selectFunction(frame.functions[0]);
 }
 
-function storyReadingLine() {
-  // When the stage is above the steps, the next step must clear the pinned stage.
-  if (stackedStory.matches) {
-    return Math.min(storyStage.offsetHeight + 48, window.innerHeight - 32);
+function selectFunction(fn) {
+  for (const [index, control] of Array.from(byId("functions").children).entries()) {
+    control.setAttribute("aria-pressed", String(state.frame.functions[index] === fn));
   }
-  return window.innerHeight * .3;
+  return openFile(fn);
 }
 
-function selectFrame(index) {
-  const item = storyList.children[index];
-  if (!item) return;
-  showFrame(index);
-  if (shortStory.matches) {
-    storyStage.scrollIntoView({ block: "nearest" });
-    return;
-  }
-  window.scrollBy({ top: item.getBoundingClientRect().top - storyReadingLine() + 12 });
-}
-
-let pendingStoryRead = false;
-function scheduleStoryRead() {
-  if (pendingStoryRead || !storyFrames.length || shortStory.matches) return;
-  pendingStoryRead = true;
-  requestAnimationFrame(() => {
-    pendingStoryRead = false;
-    const readingLine = storyReadingLine();
-    let index = 0;
-    for (const [step, item] of Array.from(storyList.children).entries()) {
-      if (item.getBoundingClientRect().top > readingLine) break;
-      index = step;
-    }
-    showFrame(index);
-  });
-}
-
-window.addEventListener("scroll", scheduleStoryRead, { passive: true });
-window.addEventListener("resize", scheduleStoryRead);
-byId("previous-frame").addEventListener("click", () => selectFrame(activeFrame - 1));
-byId("next-frame").addEventListener("click", () => selectFrame(activeFrame + 1));
-byId("frame-open").addEventListener("click", async () => {
-  const { path, line, detail } = storyFrames[activeFrame];
-  await openFile(path, line, detail);
-  byId("code-title").focus();
-});
 byId("frame-comment").addEventListener("click", () => {
-  openComment({ kind: "overall", frame: storyFrames[activeFrame].name });
+  openComment({ kind: "overall", frame: state.frame.name });
 });
 
 function renderWorkflow(layer, moveFocus = false) {
@@ -205,25 +150,22 @@ function renderWorkflow(layer, moveFocus = false) {
   heading.textContent = layer.name + " workflow";
   byId("workflow").hidden = false;
   storyFrames = workflowFor(layer);
-  storySources = new Map();
-  activeFrame = -1;
   storyList.replaceChildren(...storyFrames.map((frame, index) => {
-    const item = element("li", "", "story-beat");
-    const title = element("h3");
+    const item = element("li");
     const control = button("", "story-step", () => selectFrame(index));
     const number = element("span", String(index + 1), "step-number");
     number.setAttribute("aria-hidden", "true");
     control.append(number, element("span", frame.name));
-    control.setAttribute("aria-controls", "story-stage");
-    title.append(control);
-    item.append(title, element("p", frame.detail, "hint frame-description"));
+    control.setAttribute("aria-controls", "code");
+    item.append(control);
     return item;
   }));
-  showFrame(0);
+  const opening = selectFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   }
+  return opening;
 }
 
 function sourceRow(text, line, activeLine) {
@@ -242,10 +184,17 @@ function renderEditor() {
   byId("original").hidden = !state.editing;
   byId("edit").hidden = state.editing;
   byId("edit").disabled = !state.live || !source;
-  byId("file").textContent = state.file?.path ?? "";
-  byId("explanation").textContent = source?.working !== source?.reviewed
-    ? "Edited in the live worktree. The reviewed code is still available for comments."
-    : state.file?.note ?? state.stage.note;
+  const { path, start, end, line, detail } = state.file;
+  byId("file").textContent = path + ":" + line;
+  byId("explanation").textContent = detail;
+  byId("source-version").textContent = state.editing ? "Live worktree file" : "Reviewed PR code";
+  const editorLink = byId("frame-open");
+  editorLink.hidden = !state.live || !source || state.editing;
+  if (!editorLink.hidden) {
+    const workspace = state.live.workspace.replaceAll("\\", "/");
+    const file = (workspace + "/" + path).split("/").map(encodeURIComponent).join("/");
+    editorLink.href = "vscode://file" + (file.startsWith("/") ? file : "/" + file) + ":" + line + ":1";
+  }
   if (!source) {
     byId("code").textContent = "Loading reviewed source…";
     return;
@@ -255,30 +204,30 @@ function renderEditor() {
     return;
   }
   const allowed = new Set(source.lines.filter(({ side }) => side === "RIGHT").map(({ line }) => line));
-  const rows = source.reviewed.split("\n").map((text, index) => {
-    const line = index + 1;
-    const row = sourceRow(text, line, state.file.line);
-    if (allowed.has(line)) {
-      const comment = button("+", "note", () => openComment({ kind: "line", path: source.path, line, side: "RIGHT" }));
-      comment.setAttribute("aria-label", "Comment on line " + line);
+  const rows = source.reviewed.split("\n").slice(start - 1, end).map((text, index) => {
+    const number = start + index;
+    const row = sourceRow(text, number, line);
+    if (allowed.has(number)) {
+      const comment = button("+", "note", () => openComment({ kind: "line", path, line: number, side: "RIGHT" }));
+      comment.setAttribute("aria-label", "Comment on line " + number);
       row.append(comment);
     }
     return row;
   });
   const view = byId("code");
   view.replaceChildren(...rows);
-  const row = rows[state.file.line - 1];
-  if (row) view.scrollTop = row.offsetTop - view.offsetTop - view.clientHeight / 3;
+  const row = rows[line - start];
+  view.scrollTop = row ? row.offsetTop - view.clientHeight / 3 : 0;
 }
 
-async function openFile(path, line, note) {
+async function openFile(fn) {
   const selection = ++state.sourceRequest;
-  state.file = { path, line, note };
+  state.file = fn;
   state.source = null;
   state.editing = false;
   renderEditor();
   try {
-    const result = await request("/api/source?" + new URLSearchParams({ path }));
+    const result = await request("/api/source?" + new URLSearchParams({ path: fn.path }));
     if (selection !== state.sourceRequest) return;
     state.source = result;
     renderEditor();
@@ -286,12 +235,6 @@ async function openFile(path, line, note) {
     if (selection !== state.sourceRequest) return;
     byId("code").textContent = error.message;
   }
-}
-
-function showStep(step) {
-  state.stage = step;
-  byId("observed").textContent = state.observations.get(step.id) ?? "Waiting for this action in the live app.";
-  return openFile(step.path, step.line);
 }
 
 function buildNavigation() {
@@ -355,14 +298,16 @@ function connectLive(live) {
 
 byId("start").addEventListener("click", async () => {
   byId("start").disabled = true;
+  byId("launch-live").disabled = true;
   status("Starting the app and its temporary database…");
   try {
     connectLive(await request("/api/live", {}));
     status("Live edits are saved in " + state.live.workspace);
-    await openFile(state.file.path, state.file.line, state.file.note);
+    await openFile(state.file);
   } catch (error) {
     status(error.message);
     byId("start").disabled = false;
+    byId("launch-live").disabled = false;
   }
 });
 
@@ -372,16 +317,16 @@ byId("stop").addEventListener("click", async () => {
   try {
     const { workspace } = await request("/api/live/stop", {});
     state.live = null;
-    state.observations.clear();
     byId("preview").removeAttribute("src");
     byId("preview").hidden = true;
     byId("launch-prompt").hidden = false;
     byId("start").textContent = "Start live app";
     byId("start").disabled = false;
+    byId("launch-live").disabled = false;
     byId("stop").hidden = true;
     byId("observed").textContent = "Waiting for an app action.";
     status(workspace ? "Saved edits kept in " + workspace : "Live app stopped.");
-    await openFile(state.file.path, state.file.line, state.file.note);
+    await openFile(state.file);
   } catch (error) {
     status(error.message);
   } finally {
@@ -389,6 +334,8 @@ byId("stop").addEventListener("click", async () => {
     byId("save").disabled = false;
   }
 });
+
+byId("launch-live").addEventListener("click", () => byId("start").click());
 
 window.addEventListener("message", (message) => {
   if (!state.live || message.origin !== state.live.origin ||
@@ -400,10 +347,10 @@ window.addEventListener("message", (message) => {
   const observed = path
     ? JSON.stringify({ method, path, status, result, error }, null, 2)
     : JSON.stringify({ action: step.label, value }, null, 2);
-  state.observations.set(step?.id ?? state.stage.id, observed);
   byId("observed").textContent = observed;
-  if (step && step.id !== state.stage.id && byId("follow").checked && !state.editing) {
-    void showStep(step);
+  const index = storyFrames.findIndex((frame) => frame.event === kind);
+  if (index !== -1 && storyFrames[index] !== state.frame && byId("follow").checked && !state.editing) {
+    void selectFrame(index);
   }
 });
 
@@ -518,10 +465,10 @@ try {
   byId("test-link").hidden = false;
   byId("overall-comment").disabled = false;
   byId("start").disabled = false;
+  byId("launch-live").disabled = false;
   if (live) connectLive(live);
   buildNavigation();
-  renderWorkflow(pilot.layers[0]);
-  await showStep(pilot.steps[0]);
+  await renderWorkflow(pilot.layers[0]);
 } catch (error) {
   status(error.message);
 }

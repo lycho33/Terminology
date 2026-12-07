@@ -35,39 +35,6 @@
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
-    <div class="workbench">
-      <section class="panel app-panel" aria-labelledby="live-title">
-        <div class="section-heading">
-          <h2 id="live-title">Live app</h2>
-          <label><input id="follow" type="checkbox" checked> Follow app actions</label>
-        </div>
-        <div id="launch-prompt" class="launch-prompt">
-          <p>Start Terminology with a temporary database.</p>
-          <p>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
-        </div>
-        <iframe id="preview" title="Live Terminology" sandbox="allow-forms allow-scripts allow-same-origin" hidden></iframe>
-        <div class="observed">
-          <h3>Observed in the live app</h3>
-          <pre id="observed" aria-live="polite">Waiting for an app action.</pre>
-        </div>
-      </section>
-      <section class="panel code-panel" aria-labelledby="code-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="code-title" tabindex="-1">Code</h2>
-            <p id="file" class="file"></p>
-          </div>
-          <div class="actions">
-            <button id="edit" disabled>Edit live file</button>
-            <button id="save" class="primary" hidden>Save live file</button>
-            <button id="original" hidden>View reviewed code</button>
-          </div>
-        </div>
-        <p class="explanation" id="explanation"></p>
-        <div id="code" class="source" aria-label="Reviewed source code"></div>
-        <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
-      </section>
-    </div>
     <section id="workflow" class="story" aria-labelledby="workflow-title" hidden>
       <div class="section-heading">
         <div>
@@ -76,35 +43,51 @@
         </div>
         <a href="#architecture-title">Back to architecture</a>
       </div>
-      <p class="hint storyboard-caption">Scroll through the steps to see the screenshot and code for each one. Both come from the reviewed PR revision.</p>
-      <div class="story-layout">
-        <article id="story-stage" class="story-frame" aria-labelledby="frame-title">
-          <header class="frame-header">
+      <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+
+      <div class="workbench">
+        <section class="panel app-panel" aria-labelledby="live-title">
+          <div class="section-heading">
+            <h3 id="live-title">Live Terminology</h3>
+            <label><input id="follow" type="checkbox" checked> Follow app actions</label>
+          </div>
+          <div id="launch-prompt" class="launch-prompt">
+            <p>Start Terminology with a temporary database.</p>
+            <p>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
+            <button id="launch-live" class="primary" type="button" disabled>Start Terminology</button>
+          </div>
+          <iframe id="preview" title="Live Terminology" sandbox="allow-forms allow-scripts allow-same-origin" hidden></iframe>
+          <div class="observed">
+            <h4>Latest app event</h4>
+            <pre id="observed" aria-live="polite">Waiting for an app action.</pre>
+          </div>
+        </section>
+
+        <section class="panel code-panel" aria-labelledby="code-title">
+          <div class="section-heading code-heading">
             <div>
-              <p id="frame-count" class="hint"></p>
-              <h3 id="frame-title"></h3>
-            </div>
-            <div class="actions">
-              <button id="previous-frame" class="frame-action" type="button">Previous step</button>
-              <button id="next-frame" class="frame-action" type="button">Next step</button>
-            </div>
-          </header>
-          <div class="frame-pair">
-            <figure class="frame-evidence">
-              <img id="frame-image" alt="">
-              <figcaption id="frame-caption" class="hint"></figcaption>
-            </figure>
-            <div id="frame-code" class="frame-code">
-              <div class="section-heading frame-code-header">
-                <code id="frame-file"></code>
-                <button id="frame-open" class="frame-action" type="button">Open in editor</button>
-              </div>
-              <div id="frame-excerpt" class="frame-excerpt" aria-label="Reviewed code" tabindex="0"></div>
+              <h3 id="code-title">Functions for this step</h3>
+              <p id="step-description" class="hint"></p>
             </div>
           </div>
+          <div id="functions" class="function-list" role="group" aria-label="Related functions"></div>
+          <div class="source-header">
+            <div>
+              <p id="file" class="file"></p>
+              <p id="source-version" class="hint">Reviewed PR code</p>
+            </div>
+            <div class="actions">
+              <a id="frame-open" class="action-link primary" title="Open the live file in VS Code" hidden>Open in editor</a>
+              <button id="edit" disabled>Edit in browser</button>
+              <button id="save" class="primary" hidden>Save live file</button>
+              <button id="original" hidden>View reviewed code</button>
+            </div>
+          </div>
+          <p class="explanation" id="explanation"></p>
+          <div id="code" class="source" aria-label="Reviewed function code" tabindex="0"></div>
+          <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
           <button id="frame-comment" class="frame-action" type="button">Comment on behavior</button>
-        </article>
-        <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+        </section>
       </div>
     </section>
     <footer>
