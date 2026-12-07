@@ -29,8 +29,9 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 ## Walk through one change
 
 1. Pan or zoom the architecture board. Select **Frontend**, **API**, or **Neo4j**
-   to show its storyboard below the live app. Each step pairs a screenshot
-   taken from the reviewed revision with the relevant code. Use **Open in editor**
+   to show its storyboard below the live app. Scroll through the steps or use
+   **Previous step** and **Next step**. The screenshot and highlighted code stay
+   in view and update together. Use **Open in editor**
    to jump to the file and line. Use **Back to architecture** to choose another layer.
    In the live app, search for `base` and open **Graph database**.
 2. In the **API** storyboard, use **Open in editor** on **Build the term query**.

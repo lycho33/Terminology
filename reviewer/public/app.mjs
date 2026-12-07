@@ -65,10 +65,10 @@ function renderNavigation() {
 }
 
 const screenshots = {
-  type: { height: 214, caption: "The search field contains ‘base’." },
-  submit: { height: 290, caption: "The app shows Searching while it waits for a response." },
-  match: { height: 300, caption: "Graph database appears in the search results." },
-  open: { height: 606, caption: "The selected term opens with its definition." },
+  type: "The search field contains ‘base’.",
+  submit: "The app shows Searching while it waits for a response.",
+  match: "Graph database appears in the search results.",
+  open: "The selected term opens with its definition.",
 };
 
 function workflowFor(layer) {
@@ -102,59 +102,124 @@ function workflowFor(layer) {
   ];
 }
 
+const storyList = byId("storyboard");
+const storyStage = byId("story-stage");
+const stackedStory = matchMedia("(max-width: 999px)");
+const shortStory = matchMedia("(max-height: 520px)");
+let storyFrames = [];
+let storySources = new Map();
+let activeFrame = -1;
+
+function showFrame(index) {
+  if (index === activeFrame || !storyFrames[index]) return;
+  activeFrame = index;
+  const frame = storyFrames[index];
+
+  for (const [step, item] of Array.from(storyList.children).entries()) {
+    const control = item.querySelector("button");
+    if (step === index) control.setAttribute("aria-current", "step");
+    else control.removeAttribute("aria-current");
+  }
+  byId("frame-count").textContent = "Step " + (index + 1) + " of " + storyFrames.length;
+  byId("frame-title").textContent = frame.name;
+  byId("previous-frame").disabled = index === 0;
+  byId("next-frame").disabled = index === storyFrames.length - 1;
+  byId("frame-open").setAttribute("aria-label", "Open in editor for " + frame.name);
+
+  byId("frame-image").src = "/frames/" + frame.image + ".png";
+  byId("frame-caption").textContent = screenshots[frame.image];
+  byId("frame-file").textContent = frame.path + ":" + frame.line;
+  byId("frame-code").toggleAttribute("data-changed", changed(frame.path));
+  const excerpt = byId("frame-excerpt");
+  excerpt.setAttribute("aria-label", "Reviewed code for " + frame.name);
+  excerpt.textContent = "Loading reviewed code…";
+  const sources = storySources;
+  if (!sources.has(frame.path)) {
+    sources.set(frame.path, request("/api/source?" + new URLSearchParams({ path: frame.path })));
+  }
+  sources.get(frame.path).then(({ reviewed }) => {
+    if (storyFrames[activeFrame] !== frame) return;
+    const start = Math.max(0, frame.line - 4);
+    excerpt.replaceChildren(...reviewed.split("\n").slice(start, frame.line + 4).map((line, offset) =>
+      sourceRow(line, start + offset + 1, frame.line)));
+    const line = excerpt.querySelector("[data-active]");
+    excerpt.scrollTop = line ? line.offsetTop - excerpt.clientHeight / 2 + line.offsetHeight / 2 : 0;
+  }).catch((error) => {
+    if (storyFrames[activeFrame] === frame) excerpt.textContent = error.message;
+    sources.delete(frame.path);
+  });
+}
+
+function storyReadingLine() {
+  // When the stage is above the steps, the next step must clear the pinned stage.
+  if (stackedStory.matches) {
+    return Math.min(storyStage.offsetHeight + 48, window.innerHeight - 32);
+  }
+  return window.innerHeight * .3;
+}
+
+function selectFrame(index) {
+  const item = storyList.children[index];
+  if (!item) return;
+  showFrame(index);
+  if (shortStory.matches) {
+    storyStage.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  window.scrollBy({ top: item.getBoundingClientRect().top - storyReadingLine() + 12 });
+}
+
+let pendingStoryRead = false;
+function scheduleStoryRead() {
+  if (pendingStoryRead || !storyFrames.length || shortStory.matches) return;
+  pendingStoryRead = true;
+  requestAnimationFrame(() => {
+    pendingStoryRead = false;
+    const readingLine = storyReadingLine();
+    let index = 0;
+    for (const [step, item] of Array.from(storyList.children).entries()) {
+      if (item.getBoundingClientRect().top > readingLine) break;
+      index = step;
+    }
+    showFrame(index);
+  });
+}
+
+window.addEventListener("scroll", scheduleStoryRead, { passive: true });
+window.addEventListener("resize", scheduleStoryRead);
+byId("previous-frame").addEventListener("click", () => selectFrame(activeFrame - 1));
+byId("next-frame").addEventListener("click", () => selectFrame(activeFrame + 1));
+byId("frame-open").addEventListener("click", async () => {
+  const { path, line, detail } = storyFrames[activeFrame];
+  await openFile(path, line, detail);
+  byId("code-title").focus();
+});
+byId("frame-comment").addEventListener("click", () => {
+  openComment({ kind: "overall", frame: storyFrames[activeFrame].name });
+});
+
 function renderWorkflow(layer, moveFocus = false) {
   state.layer = layer;
   renderNavigation();
   const heading = byId("workflow-title");
   heading.textContent = layer.name + " workflow";
   byId("workflow").hidden = false;
-  const sources = new Map();
-  const frames = workflowFor(layer).map((frame) => {
-    const item = element("li");
-    const card = element("article", "", "story-frame");
-    const header = element("div", "", "section-heading");
-    header.append(element("h3", frame.name), button("Comment on behavior", "frame-action",
-      () => openComment({ kind: "overall", frame: frame.name })));
-
-    const pair = element("div", "", "frame-pair");
-    const evidence = element("figure", "", "frame-evidence");
-    const { height, caption } = screenshots[frame.image];
-    const image = element("img");
-    image.src = "/frames/" + frame.image + ".png";
-    image.alt = caption;
-    image.width = 680;
-    image.height = height;
-    image.loading = "lazy";
-    evidence.append(image, element("figcaption", caption, "hint"));
-
-    const code = element("div", "", "frame-code");
-    if (changed(frame.path)) code.dataset.changed = "";
-    const codeHeader = element("div", "", "section-heading frame-code-header");
-    const open = button("Open in editor", "frame-action", async () => {
-      await openFile(frame.path, frame.line, frame.detail);
-      byId("code-title").focus();
-    });
-    open.setAttribute("aria-label", "Open in editor for " + frame.name);
-    const anchor = element("code", frame.path + ":" + frame.line);
-    codeHeader.append(anchor, open);
-    const excerpt = element("div", "Loading reviewed code…", "frame-excerpt");
-    excerpt.setAttribute("aria-label", "Reviewed code for " + frame.name);
-    code.append(codeHeader, excerpt);
-    if (!sources.has(frame.path)) {
-      sources.set(frame.path, request("/api/source?" + new URLSearchParams({ path: frame.path })));
-    }
-    sources.get(frame.path).then(({ reviewed }) => {
-      const start = Math.max(0, frame.line - 4);
-      excerpt.replaceChildren(...reviewed.split("\n").slice(start, frame.line + 4).map((line, index) =>
-        sourceRow(line, start + index + 1, frame.line)));
-    }).catch((error) => { excerpt.textContent = error.message; });
-
-    pair.append(evidence, code);
-    card.append(header, element("p", frame.detail, "hint frame-description"), pair);
-    item.append(card);
+  storyFrames = workflowFor(layer);
+  storySources = new Map();
+  activeFrame = -1;
+  storyList.replaceChildren(...storyFrames.map((frame, index) => {
+    const item = element("li", "", "story-beat");
+    const title = element("h3");
+    const control = button("", "story-step", () => selectFrame(index));
+    const number = element("span", String(index + 1), "step-number");
+    number.setAttribute("aria-hidden", "true");
+    control.append(number, element("span", frame.name));
+    control.setAttribute("aria-controls", "story-stage");
+    title.append(control);
+    item.append(title, element("p", frame.detail, "hint frame-description"));
     return item;
-  });
-  byId("storyboard").replaceChildren(...frames);
+  }));
+  showFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });

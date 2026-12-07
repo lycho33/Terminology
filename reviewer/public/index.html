@@ -76,8 +76,36 @@
         </div>
         <a href="#architecture-title">Back to architecture</a>
       </div>
-      <p class="hint storyboard-caption">Screenshots and code from the reviewed PR revision.</p>
-      <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+      <p class="hint storyboard-caption">Scroll through the steps to see the screenshot and code for each one. Both come from the reviewed PR revision.</p>
+      <div class="story-layout">
+        <article id="story-stage" class="story-frame" aria-labelledby="frame-title">
+          <header class="frame-header">
+            <div>
+              <p id="frame-count" class="hint"></p>
+              <h3 id="frame-title"></h3>
+            </div>
+            <div class="actions">
+              <button id="previous-frame" class="frame-action" type="button">Previous step</button>
+              <button id="next-frame" class="frame-action" type="button">Next step</button>
+            </div>
+          </header>
+          <div class="frame-pair">
+            <figure class="frame-evidence">
+              <img id="frame-image" alt="">
+              <figcaption id="frame-caption" class="hint"></figcaption>
+            </figure>
+            <div id="frame-code" class="frame-code">
+              <div class="section-heading frame-code-header">
+                <code id="frame-file"></code>
+                <button id="frame-open" class="frame-action" type="button">Open in editor</button>
+              </div>
+              <div id="frame-excerpt" class="frame-excerpt" aria-label="Reviewed code" tabindex="0"></div>
+            </div>
+          </div>
+          <button id="frame-comment" class="frame-action" type="button">Comment on behavior</button>
+        </article>
+        <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+      </div>
     </section>
     <footer>
       <a id="test-link" target="_blank" rel="noopener" hidden>Open browser test</a>

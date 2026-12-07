@@ -116,21 +116,41 @@ main { display: grid; gap: 1rem; padding-top: 0; }
 .board-tools button { min-width: 2.4rem; }
 #workflow-title { scroll-margin-top: 1rem; }
 .storyboard-caption { margin-top: .6rem; }
-.storyboard { list-style: none; padding: 0; margin-top: .75rem; display: grid; gap: .8rem; }
-.story-frame { padding: .8rem; border: 1px solid var(--line); border-radius: 8px; }
+.story-layout { position: relative; margin-top: .85rem; min-width: 0; }
+.storyboard { list-style: none; padding: 0; min-width: 0; }
+.story-beat { min-height: 55svh; padding: .8rem 0 1rem; }
+.story-beat:last-child { min-height: 66svh; }
+.story-step { display: flex; align-items: center; gap: .55rem; width: 100%; text-align: left; }
+.story-step[aria-current="step"] { background: var(--active); border-color: var(--accent); }
+.step-number { font-variant-numeric: tabular-nums; color: var(--accent); }
+.story-frame {
+  --shot-height: clamp(150px, 29svh, 320px);
+  position: sticky;
+  top: .75rem;
+  z-index: 1;
+  align-self: start;
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 3px 12px light-dark(#162b3410, #0003);
+}
+.frame-header { display: flex; justify-content: space-between; align-items: center; gap: .45rem; flex-wrap: wrap; }
 .story-frame h3 { font-size: 1rem; }
-.frame-description { margin: .2rem 0 .65rem; }
-.frame-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .8rem; }
+.frame-description { margin-top: .5rem; padding-inline: .65rem; }
+.frame-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .8rem; margin-top: .65rem; }
 .frame-evidence { margin: 0; }
-.frame-evidence img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
-.frame-evidence figcaption { margin-top: .35rem; }
+.frame-evidence img { display: block; width: 100%; height: var(--shot-height); object-fit: contain; object-position: center top; border: 1px solid var(--line); border-radius: 6px; background: var(--board); }
+.frame-evidence figcaption { margin-top: .35rem; min-height: 2.6em; }
 .frame-code { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--board); overflow: hidden; }
 .frame-code-header { padding: .4rem .55rem; border-bottom: 1px solid var(--line); }
 .frame-code-header code { overflow-wrap: anywhere; font-size: .8rem; }
 .frame-code[data-changed] .frame-code-header { background: var(--changed); }
-.frame-excerpt { padding-block: .25rem; }
+.frame-excerpt { position: relative; height: calc(var(--shot-height) - 2.6rem); overflow: auto; padding-block: .25rem; }
 .frame-excerpt .source-row { grid-template-columns: 2.6rem minmax(0, 1fr); min-height: 1.45rem; }
 .frame-action { padding: .3rem .5rem; font-size: .85rem; }
+#frame-comment { margin-top: .55rem; }
 .status:empty { display: none; }
 .workbench { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; min-width: 0; }
 .launch-prompt { display: grid; justify-content: center; align-content: center; gap: .65rem; min-height: 420px; color: var(--muted); text-align: center; }
@@ -161,8 +181,24 @@ dialog textarea { width: 100%; resize: vertical; }
   .workbench { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 740px) {
-  .frame-pair { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) {
+  .story-layout { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr); gap: 1.1rem; }
+  .story-frame { grid-column: 2; grid-row: 1; }
+  .storyboard { grid-column: 1; grid-row: 1; }
+  .story-beat { min-height: 39svh; }
+  .story-beat:last-child { min-height: 74svh; }
+}
+
+@media (max-width: 620px) {
+  .story-frame { --shot-height: clamp(85px, 17svh, 145px); padding: .6rem; }
+  .frame-pair { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .frame-evidence figcaption { min-height: 0; }
+  .frame-excerpt { height: clamp(85px, 16svh, 140px); }
+}
+
+@media (max-height: 520px) {
+  .story-frame { position: static; }
+  .story-beat, .story-beat:last-child { min-height: 0; }
 }
 
 @media (max-width: 540px) {
