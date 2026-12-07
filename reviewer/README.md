@@ -1,9 +1,33 @@
-# Live Terminology PR review
+# Terminology PR review
 
 The first walkthrough uses [partial term search](https://github.com/lycho33/Terminology/pull/12).
 It is tied to the reviewed commit so the highlighted source and the comment targets match.
 
-## Start the reviewer
+## Start the desktop reviewer
+
+From the repository root, sign in to GitHub CLI with access to Terminology and run:
+
+```sh
+npm ci --prefix reviewer/desktop
+npm start --prefix reviewer/desktop
+```
+
+Select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
+marks the parts with changes in the PR. Select a step to play its clip on the
+left and see its related code on the right. Use **Replay step** to play it again.
+The clips come from the reviewed PR running in an isolated test worktree. Steps
+that run on the server share the relevant browser clip. The desktop reviewer
+plays the recordings without starting the app or its database.
+
+Use **Source file** to browse the walkthrough's reviewed files, **Full file** to
+switch views, and **Focus code** for Vim navigation. The **+** on an eligible
+line and **Comment on behavior** use the same GitHub review flow as the live
+reviewer. The app opens GitHub links in the system browser.
+
+The desktop window and link handling adapt [T3 Code's Electron DesktopWindow at a86e300](https://github.com/pingdotgg/t3code/blob/a86e3007ef3262f30769884490bdd93f9a260cec/apps/desktop/src/window/DesktopWindow.ts)
+under the [MIT license](desktop/LICENSE-T3-CODE).
+
+## Start the browser reviewer with a live app
 
 Run Docker and sign in to GitHub CLI with an account that can read Terminology.
 The account also needs permission to post comments if you use **Send to GitHub**.
@@ -58,7 +82,19 @@ the reviewer. The reviewer keeps the worktree if you saved source edits there.
 ```sh
 node --test reviewer/reviewer.test.mjs
 node reviewer/smoke.mjs
+node reviewer/desktop/smoke.mjs
 ```
+
+To regenerate the clips, prepare the live browser setup above and run
+
+```sh
+node reviewer/record-clips.mjs
+```
+
+The recorder starts a fresh test instance at the pinned PR revision. Set
+`REVIEWER_TOOLING` to an existing checkout with the matching E2E dependencies
+if you use it for the live setup. The **Submit search** clip holds the actual
+search request briefly so the loading state is visible.
 
 The smoke test reads the real PR metadata, runs the browser and isolated
 database, edits the frontend and API, and checks the resulting changes in the UI. It

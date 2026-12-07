@@ -13,7 +13,7 @@
       <h1>Terminology PR review</h1>
       <a id="pr-link" hidden target="_blank" rel="noopener"></a>
     </div>
-    <div class="actions">
+    <div id="live-controls" class="actions">
       <button class="primary" id="start" disabled>Start live app</button>
       <button id="stop" hidden>Stop live app</button>
     </div>
@@ -46,7 +46,19 @@
       <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
 
       <div class="workbench">
-        <section class="panel app-panel" aria-labelledby="live-title">
+        <section id="clip-panel" class="panel clip-panel" aria-labelledby="clip-title" hidden>
+          <div class="section-heading">
+            <div>
+              <h3 id="clip-title"></h3>
+              <p id="clip-caption" class="hint"></p>
+            </div>
+            <button id="replay-clip" type="button">Replay step</button>
+          </div>
+          <video id="clip" controls muted playsinline preload="metadata" aria-labelledby="clip-title" aria-describedby="clip-caption clip-origin"></video>
+          <p id="clip-origin" class="hint">Recorded from the reviewed PR with a temporary test database.</p>
+          <p id="clip-error" class="hint" role="status" hidden></p>
+        </section>
+        <section id="live-app-panel" class="panel app-panel" aria-labelledby="live-title">
           <div class="section-heading">
             <h3 id="live-title">Live Terminology</h3>
             <label><input id="follow" type="checkbox" checked> Follow app actions</label>
@@ -71,6 +83,10 @@
             </div>
           </div>
           <div id="functions" class="function-list" role="group" aria-label="Related functions"></div>
+          <div id="source-picker" class="source-picker" hidden>
+            <label for="source-file">Source file</label>
+            <select id="source-file"></select>
+          </div>
           <div class="source-header">
             <div>
               <p id="file" class="file"></p>
@@ -86,6 +102,7 @@
           <p class="explanation" id="explanation"></p>
           <div id="vim-tools" class="vim-tools">
             <button id="vim-focus" type="button">Focus code</button>
+            <button id="full-file" type="button" aria-pressed="false" hidden>Full file</button>
             <details class="vim-help">
               <summary>Vim keys</summary>
               <dl>

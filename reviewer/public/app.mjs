@@ -1,4 +1,5 @@
 const byId = (id) => document.getElementById(id);
+const playback = new URLSearchParams(location.search).get("view") === "desktop";
 const state = {
   review: null,
   frame: null,
@@ -7,6 +8,7 @@ const state = {
   source: null,
   live: null,
   editing: false,
+  fullFile: false,
   editDrafts: new Map(),
   comment: null,
   sourceRequest: 0,
@@ -116,6 +118,7 @@ function workflowFor(layer) {
 
 function selectFrame(index, fn = storyFrames[index].functions[0]) {
   const frame = storyFrames[index];
+  if (playback && state.frame !== frame) showClip(frame);
   state.frame = frame;
   for (const [step, item] of Array.from(storyList.children).entries()) {
     const control = item.querySelector("button");
@@ -164,10 +167,50 @@ function renderWorkflow(layer, moveFocus = false) {
   const opening = selectFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: "start" });
+    heading.scrollIntoView({ block: playback ? "nearest" : "start" });
   }
   return opening;
 }
+
+const clip = byId("clip");
+const clipCaptions = {
+  type: "Enter base in the search field.",
+  submit: "Start the search and watch the app wait for its response.",
+  match: "See Graph database in the search results.",
+  open: "Select Graph database to open its definition.",
+};
+
+function replayClip() {
+  clip.currentTime = 0;
+  // If autoplay is disabled, the native play control remains available.
+  void clip.play().catch(() => {});
+}
+
+function showClip(frame) {
+  const id = frame.event ?? "submit";
+  byId("clip-title").textContent = frame.name;
+  byId("clip-caption").textContent = clipCaptions[id];
+  byId("clip-error").hidden = true;
+  const url = "/clips/" + id + ".webm";
+  if (clip.getAttribute("src") !== url) clip.src = url;
+  replayClip();
+}
+
+if (playback) {
+  document.body.dataset.playback = "";
+  if (navigator.userAgent.includes("Electron/")) document.body.dataset.desktopWindow = "";
+  byId("clip-panel").hidden = false;
+  byId("live-app-panel").hidden = true;
+  byId("live-controls").hidden = true;
+  byId("full-file").hidden = false;
+  byId("source-picker").hidden = false;
+}
+byId("replay-clip").addEventListener("click", replayClip);
+clip.addEventListener("error", () => {
+  const error = byId("clip-error");
+  error.textContent = "This clip could not be played.";
+  error.hidden = false;
+});
 
 function sourceRow(text, line, activeLine) {
   const row = element("div", "", "source-row");
@@ -299,8 +342,8 @@ codeView.addEventListener("keydown", (event) => {
     l: () => moveCursor(line, column + 1),
     w: () => moveWord(1),
     b: () => moveWord(-1),
-    gg: () => moveCursor(state.file.start),
-    G: () => moveCursor(state.file.end),
+    gg: () => moveCursor(Number(codeView.firstElementChild.dataset.line)),
+    G: () => moveCursor(Number(codeView.lastElementChild.dataset.line)),
     gd: jumpToDefinition,
     "[m": () => jumpByFunction(-1),
     "]m": () => jumpByFunction(1),
@@ -332,7 +375,8 @@ codeView.addEventListener("keydown", (event) => {
 });
 
 function moveWord(direction) {
-  const { start, end } = state.file;
+  const start = Number(codeView.firstElementChild.dataset.line);
+  const end = Number(codeView.lastElementChild.dataset.line);
   for (let line = vim.line; line >= start && line <= end; line += direction) {
     const text = codeView.querySelector('[data-line="' + line + '"] code').textContent;
     const columns = [...text.matchAll(/[\w$]+|[^\w$\s]+/g)].map((token) => token.index);
@@ -351,7 +395,7 @@ function renderEditor() {
   byId("code").hidden = state.editing;
   byId("save").hidden = !state.editing;
   byId("original").hidden = !state.editing;
-  byId("edit").hidden = state.editing;
+  byId("edit").hidden = state.editing || playback;
   byId("edit").disabled = !state.live || !source;
   const { path, start, end, line, detail } = state.file;
   byId("file").textContent = path + ":" + line;
@@ -370,8 +414,10 @@ function renderEditor() {
     return;
   }
   const allowed = new Set(source.lines.filter(({ side }) => side === "RIGHT").map(({ line }) => line));
-  const rows = source.reviewed.split("\n").slice(start - 1, end).map((text, index) => {
-    const number = start + index;
+  const lines = source.reviewed.split("\n");
+  const firstLine = state.fullFile ? 1 : start;
+  const rows = lines.slice(firstLine - 1, state.fullFile ? lines.length : end).map((text, index) => {
+    const number = firstLine + index;
     const row = sourceRow(text, number, line);
     if (allowed.has(number)) {
       const comment = button("+", "note", () => openComment({ kind: "line", path, line: number, side: "RIGHT" }));
@@ -385,9 +431,19 @@ function renderEditor() {
   moveCursor(line);
 }
 
+byId("full-file").addEventListener("click", () => {
+  const { line, column } = vim;
+  state.fullFile = !state.fullFile;
+  byId("full-file").setAttribute("aria-pressed", String(state.fullFile));
+  renderEditor();
+  moveCursor(line, column);
+  codeView.focus({ preventScroll: true });
+});
+
 async function openFile(fn) {
   const selection = ++state.sourceRequest;
   state.file = fn;
+  if (playback) byId("source-file").value = fn.path;
   vim.pending = "";
   byId("vim-message").textContent = "";
   state.source = null;
@@ -404,6 +460,14 @@ async function openFile(fn) {
     byId("code").textContent = error.message;
   }
 }
+
+byId("source-file").addEventListener("change", (event) => {
+  const fn = [...definitions.values()].find(({ path }) => path === event.target.value);
+  if (!fn) return;
+  state.fullFile = true;
+  byId("full-file").setAttribute("aria-pressed", "true");
+  jumpTo({ fn, frame: state.frame });
+});
 
 function buildNavigation() {
   for (const layer of state.review.pilot.layers) {
@@ -634,11 +698,18 @@ try {
   byId("overall-comment").disabled = false;
   byId("start").disabled = false;
   byId("launch-live").disabled = false;
-  if (live) connectLive(live);
+  if (live && !playback) connectLive(live);
   buildNavigation();
   for (const layer of pilot.layers) {
     for (const { functions } of workflowFor(layer)) {
       for (const fn of functions) if (!definitions.has(fn.name)) definitions.set(fn.name, fn);
+    }
+  }
+  if (playback) {
+    for (const path of new Set([...definitions.values()].map(({ path }) => path))) {
+      const option = element("option", path);
+      option.value = path;
+      byId("source-file").append(option);
     }
   }
   await renderWorkflow(pilot.layers[0]);

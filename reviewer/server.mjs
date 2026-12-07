@@ -18,7 +18,30 @@ const assets = new Map([
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
+  ...pilot.steps.map(({ id }) => [`/clips/${id}.webm`, [`clips/${id}.webm`, "video/webm"]]),
 ]);
+
+function serveVideo(request, response, data, type) {
+  const headers = { "content-type": type, "accept-ranges": "bytes" };
+  if (!request.headers.range) {
+    response.writeHead(200, { ...headers, "content-length": data.length });
+    response.end(data);
+    return;
+  }
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
+  const start = range?.[1] ? Number(range[1]) : Math.max(0, data.length - Number(range?.[2]));
+  const end = range?.[1] && range[2] ? Math.min(Number(range[2]), data.length - 1) : data.length - 1;
+  if (!range || start > end) {
+    response.writeHead(416, { ...headers, "content-range": "bytes */" + data.length });
+    response.end();
+    return;
+  }
+  response.writeHead(206, {
+    ...headers, "content-range": "bytes " + start + "-" + end + "/" + data.length,
+    "content-length": end - start + 1,
+  });
+  response.end(data.subarray(start, end + 1));
+}
 
 function problem(status, message) {
   return Object.assign(new Error(message), { status });
@@ -74,6 +97,7 @@ export async function createReviewer({
   tooling = repository,
   github = createGitHub(pilot.repository),
   launch = startLive,
+  playbackOnly = false,
 } = {}) {
   const [pr, files, viewer] = await Promise.all([github.read(pilot.number), github.files(pilot.number), github.viewer()]);
   const latest = await github.read(pilot.number);
@@ -106,8 +130,12 @@ export async function createReviewer({
       }
       if (request.method === "GET" && assets.has(path)) {
         const [file, type] = assets.get(path);
-        response.writeHead(200, { "content-type": type });
-        response.end(await readFile(join(here, "public", file)));
+        const data = await readFile(join(here, "public", file));
+        if (type === "video/webm") serveVideo(request, response, data, type);
+        else {
+          response.writeHead(200, { "content-type": type });
+          response.end(data);
+        }
         return;
       }
       if (request.method === "GET" && path === "/api/review") {
@@ -115,6 +143,7 @@ export async function createReviewer({
         return;
       }
       if (write && path === "/api/live") {
+        if (playbackOnly) throw problem(409, "This reviewer uses recorded clips.");
         if (closing || stopping) throw problem(409, "Wait for the current app to stop.");
         starting ??= launch({ repository, tooling, head: pr.head, viewerOrigin: origin });
         let instance;
