@@ -68,6 +68,7 @@ function renderNavigation() {
 
 const storyList = byId("storyboard");
 let storyFrames = [];
+let storyControls = [];
 
 function workflowFor(layer) {
   const { layers } = state.review.pilot;
@@ -121,8 +122,7 @@ function selectFrame(index, fn = storyFrames[index].functions[0]) {
   const frame = storyFrames[index];
   if (playback && state.frame !== frame) showClip(frame);
   state.frame = frame;
-  for (const [step, item] of Array.from(storyList.children).entries()) {
-    const control = item.querySelector("button");
+  for (const [step, control] of storyControls.entries()) {
     if (step === index) control.setAttribute("aria-current", "step");
     else control.removeAttribute("aria-current");
   }
@@ -153,18 +153,30 @@ function renderWorkflow(layer, moveFocus = false) {
   const heading = byId("workflow-title");
   heading.textContent = layer.name + " workflow";
   byId("workflow").hidden = false;
-  storyFrames = workflowFor(layer);
+  const steps = workflowFor(layer);
+  const layerPaths = new Set(layer.files.map(({ path }) => path));
+  const edgeCases = playback ? (state.review.pilot.edgeCases ?? [])
+    .filter(({ layers }) => layers.includes(layer.id))
+    .map((edge) => ({ ...edge, functions: edge.functions.toSorted((left, right) =>
+      Number(layerPaths.has(right.path)) - Number(layerPaths.has(left.path))) })) : [];
+  storyFrames = [...steps, ...edgeCases];
+  storyControls = [];
   vim.back.length = vim.forward.length = 0;
-  storyList.replaceChildren(...storyFrames.map((frame, index) => {
+  const items = storyFrames.map((frame, index) => {
     const item = element("li");
     const control = button("", "story-step", () => selectFrame(index));
     const number = element("span", String(index + 1), "step-number");
     number.setAttribute("aria-hidden", "true");
-    control.append(number, element("span", frame.name));
+    if (index < steps.length) control.append(number);
+    control.append(element("span", frame.name));
     control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
+    storyControls.push(control);
     item.append(control);
     return item;
-  }));
+  });
+  storyList.replaceChildren(...items.slice(0, steps.length));
+  byId("edge-list").replaceChildren(...items.slice(steps.length));
+  byId("edge-cases").hidden = !edgeCases.length;
   const opening = selectFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
@@ -188,13 +200,42 @@ function replayClip() {
 }
 
 function showClip(frame) {
-  const id = frame.event ?? "submit";
+  const id = frame.clip ?? frame.event ?? "submit";
   byId("clip-title").textContent = frame.name;
-  byId("clip-caption").textContent = clipCaptions[id];
+  byId("clip-caption").textContent = frame.recording ? frame.detail : clipCaptions[id];
+  byId("clip-origin").textContent = frame.recording ?? "Recorded from the reviewed PR with a temporary test database.";
   byId("clip-error").hidden = true;
+  byId("case-observation").textContent = frame.observation ?? "";
+  byId("case-observation").hidden = !frame.observation;
+  byId("replay-clip").hidden = clip.hidden = Boolean(frame.observation);
+  showCaseEvidence(frame.evidence ?? []);
+  if (clip.hidden) {
+    clip.pause();
+    return;
+  }
   const url = "/clips/" + id + ".webm";
   if (clip.getAttribute("src") !== url) clip.src = url;
   replayClip();
+}
+
+function showCaseEvidence(tests) {
+  byId("case-evidence").hidden = !tests.length;
+  byId("case-tests").replaceChildren(...tests.map((test) => {
+    const row = element("li");
+    const label = "Open " + test.label;
+    const control = desktopIDE ? button(label, "", () => {
+      for (const button of byId("functions").children) button.setAttribute("aria-pressed", "false");
+      void desktopIDE.reveal(test);
+    }) : element("a", label);
+    if (!desktopIDE) {
+      const { pr, pilot } = state.review;
+      control.href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + test.path + "#L" + test.line;
+      control.target = "_blank";
+      control.rel = "noopener";
+    }
+    row.append(element("p", test.assertion, "hint"), control);
+    return row;
+  }));
 }
 
 if (playback) {

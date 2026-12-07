@@ -22,6 +22,11 @@ Resize the window to fit your screen. The video and editor stack when there is
 too little room for two columns. References move above the editor when the
 code pane gets narrow.
 
+**Edge cases and errors** shows the search cases added in PR #12. Each case
+links to the handling code and the assertions in the reviewed tests. The
+recordings identify real requests, delayed responses, and simulated failures.
+The API workflow also shows the observed HTTP 422 response for a missing query.
+
 The **Code workspace** uses Monaco, the editor engine used by VS Code. It opens
 full, read-only source files from the reviewed commit. **Open file** (Cmd/Ctrl+P)
 filters the frontend, API, and browser test source files. Open files stay in tabs.
@@ -108,6 +113,8 @@ To regenerate the clips, prepare the live browser setup above and run
 ```sh
 node reviewer/record-clips.mjs
 ```
+
+Add `--edges` to record just the edge cases and check the missing-query response.
 
 The recorder starts a fresh test instance at the pinned PR revision. Set
 `REVIEWER_TOOLING` to an existing checkout with the matching E2E dependencies

@@ -126,6 +126,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-
 }
 #workflow-title { scroll-margin-top: 1rem; }
 .storyboard { list-style: none; padding: 0; margin-block: 1rem; display: flex; gap: .45rem; flex-wrap: wrap; }
+.edge-cases { border-top: 1px solid var(--line); padding-top: .7rem; }
+.edge-cases .storyboard { margin-block: .5rem .85rem; }
 .story-step { display: flex; align-items: center; gap: .45rem; padding: .45rem .65rem; text-align: left; }
 .story-step[aria-current="step"], .function-button[aria-pressed="true"] { background: var(--active); border-color: var(--accent); }
 .step-number { font-variant-numeric: tabular-nums; color: var(--accent); }
@@ -159,6 +161,12 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-
   border-radius: 6px;
   background: var(--board);
 }
+.case-observation { margin-block: .65rem .45rem; padding: .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--board); white-space: pre-wrap; overflow-wrap: anywhere; }
+.case-evidence { margin-top: .85rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+.case-evidence ul { list-style: none; display: grid; gap: .55rem; padding: 0; margin: .45rem 0 0; }
+.case-evidence li { display: flex; gap: .4rem .65rem; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.case-evidence li p { flex: 1 1 16rem; }
+.case-evidence button { padding: .2rem .4rem; font-size: .85rem; }
 [data-playback] #step-description { display: none; }
 [data-desktop-window] .page-header { -webkit-app-region: drag; padding-inline: 6rem; min-height: 3.5rem; }
 [data-desktop-window] .page-header a { -webkit-app-region: no-drag; }

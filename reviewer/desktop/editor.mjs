@@ -348,5 +348,5 @@ export function createWorkspace({ paths, read, comment, functions }) {
   editor.onDidChangeCursorPosition(updateCursor);
   void indexFiles().catch(() => { indexPromise = undefined; });
 
-  return { reveal: (fn) => open(fn.path, { position: new monaco.Position(fn.line, 1), symbol: fn }) };
+  return { reveal: (fn) => open(fn.path, { position: new monaco.Position(fn.line, 1), symbol: fn.name ? fn : undefined }) };
 }

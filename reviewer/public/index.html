@@ -44,6 +44,10 @@
         <a href="#architecture-title">Back to architecture</a>
       </div>
       <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+      <section id="edge-cases" class="edge-cases" aria-labelledby="edge-title" hidden>
+        <h3 id="edge-title">Edge cases and errors</h3>
+        <ul id="edge-list" class="storyboard" aria-label="Edge cases and errors"></ul>
+      </section>
 
       <div class="workbench">
         <section id="clip-panel" class="panel clip-panel" aria-labelledby="clip-title" hidden>
@@ -55,8 +59,13 @@
             <button id="replay-clip" type="button">Replay step</button>
           </div>
           <video id="clip" controls muted playsinline preload="metadata" aria-labelledby="clip-title" aria-describedby="clip-caption clip-origin"></video>
+          <pre id="case-observation" class="case-observation" aria-label="Observed API response" hidden></pre>
           <p id="clip-origin" class="hint">Recorded from the reviewed PR with a temporary test database.</p>
           <p id="clip-error" class="hint" role="status" hidden></p>
+          <section id="case-evidence" class="case-evidence" aria-labelledby="case-evidence-title" hidden>
+            <h4 id="case-evidence-title">What the tests check</h4>
+            <ul id="case-tests"></ul>
+          </section>
         </section>
         <section id="live-app-panel" class="panel app-panel" aria-labelledby="live-title">
           <div class="section-heading">

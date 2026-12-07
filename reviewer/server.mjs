@@ -18,7 +18,8 @@ const assets = new Map([
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
-  ...pilot.steps.map(({ id }) => [`/clips/${id}.webm`, [`clips/${id}.webm`, "video/webm"]]),
+  ...[...pilot.steps.map(({ id }) => id), ...pilot.edgeCases.map(({ clip }) => clip).filter(Boolean)]
+    .map((id) => [`/clips/${id}.webm`, [`clips/${id}.webm`, "video/webm"]]),
 ]);
 const editorTypes = new Map([
   ["/ide/editor.js", "text/javascript"],
@@ -119,7 +120,7 @@ export async function createReviewer({
   }
   const reviewedSources = new Set(sources);
   if (editorAssets) {
-    const { stdout } = await git(["ls-tree", "-r", "--name-only", "-z", pr.head, "--", "frontend/src", "frontend/e2e", "api"]);
+    const { stdout } = await git(["ls-tree", "-r", "--name-only", "-z", pr.head, "--", "frontend/src", "frontend/e2e", "api", "tests"]);
     for (const file of stdout.split("\0")) {
       if (/\.(?:[cm]?[jt]sx?|py|css|json)$/.test(file)) reviewedSources.add(file);
     }

@@ -190,8 +190,52 @@ try {
   await searchCall.focus();
   await page.keyboard.press("Escape");
   await referenceList.waitFor({ state: "hidden" });
+
+  await page.getByRole("button", { name: "Open Frontend workflow" }).click();
+  const edgeCases = page.getByRole("region", { name: "Edge cases and errors" });
+  const evidence = page.getByRole("region", { name: "What the tests check" });
+  const selectCase = (name) => edgeCases.getByRole("button", { name, exact: true }).click();
+  const waitForClip = (id) => page.waitForFunction((path) => {
+    const media = document.querySelector("#clip");
+    return media.getAttribute("src") === path && media.currentTime >= 0.4 && media.videoWidth > 0;
+  }, "/clips/" + id + ".webm");
+  for (const [name, id] of [
+    ["Spaces, case, and punctuation", "normalized-search"], ["Blank search", "blank-search"],
+    ["Duplicate submit", "pending-search"], ["No matches", "no-matches"],
+    ["Service error and retry", "service-failure"], ["Invalid response", "invalid-response"],
+    ["Network failure", "network-failure"],
+  ]) {
+    await selectCase(name);
+    await evidence.waitFor();
+    await waitForClip(id);
+  }
+  await selectCase("Blank search");
+  await cursor.filter({ hasText: "Ln 26," }).waitFor();
+  await evidence.getByRole("button", { name: "Open browser test", exact: true }).click();
+  await pathLabel.filter({ hasText: "frontend/e2e/search.spec.mjs" }).waitFor();
+  await cursor.filter({ hasText: "Ln 39," }).waitFor();
+  assert.equal(await clip.getAttribute("src"), "/clips/blank-search.webm");
+  await selectCase("Service error and retry");
+  assert.match(await page.locator("#clip-origin").textContent(), /simulated 503/);
+  await evidence.getByRole("button", { name: "Open database outage browser test", exact: true }).click();
+  await cursor.filter({ hasText: "Ln 114," }).waitFor();
+  if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
+    await page.waitForFunction(() => document.querySelector("#clip").currentTime > 1);
+    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
+  }
+
+  await page.getByRole("button", { name: "Open API workflow" }).click();
+  await selectCase("No matches");
+  await pathLabel.filter({ hasText: "api/main.py" }).waitFor();
+  await cursor.filter({ hasText: "Ln 76," }).waitFor();
+  await selectCase("Missing query parameter");
+  await page.locator("#case-observation").filter({ hasText: "HTTP 422" }).waitFor();
+  assert.equal(await clip.isVisible(), false);
+  await evidence.getByRole("button", { name: "Open API contract test", exact: true }).click();
+  await pathLabel.filter({ hasText: "tests/test_api.py" }).waitFor();
+  await cursor.filter({ hasText: "Ln 79," }).waitFor();
   assert.deepEqual(errors, []);
-  console.log("Electron passed window resizing, clip playback, file and symbol navigation, TypeScript and Python references, Vim jumps and history, and inline comment targeting.");
+  console.log("Electron passed the edge case clips, API evidence, linked assertions, window resizing, Vim navigation, and inline comment targeting.");
 } finally {
   await app?.close();
   await rm(profile, { recursive: true, force: true });
