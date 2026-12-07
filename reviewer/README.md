@@ -19,10 +19,19 @@ The clips come from the reviewed PR running in an isolated test worktree. Steps
 that run on the server share the relevant browser clip. The desktop reviewer
 plays the recordings without starting the app or its database.
 
-Use **Source file** to browse the walkthrough's reviewed files, **Full file** to
-switch views, and **Focus code** for Vim navigation. The **+** on an eligible
-line and **Comment on behavior** use the same GitHub review flow as the live
-reviewer. The app opens GitHub links in the system browser.
+The **Code workspace** uses Monaco, the editor engine used by VS Code. It opens
+full, read-only source files from the reviewed commit. **Open file** (Cmd/Ctrl+P)
+filters the frontend, API, and browser test source files. Open files stay in tabs.
+Use **Find** to search the current file, **Symbols** to jump to its declarations,
+or **F12** to go to the definition under the cursor. TypeScript and JavaScript
+use Monaco's language service. Python links resolve declarations in the reviewed
+files. The **Vim** toggle adds **gd** for definitions, **]m** and **[m** for
+walkthrough functions, and **Ctrl+O** and **Ctrl+I** for jump history.
+
+Select the gutter **+** or **Comment on line** to draft a comment on a changed
+line. **Comment on behavior** starts a comment for the current step. Both use
+the same preview and send flow as the live reviewer. The app opens GitHub links
+in the system browser.
 
 The desktop window and link handling adapt [T3 Code's Electron DesktopWindow at a86e300](https://github.com/pingdotgg/t3code/blob/a86e3007ef3262f30769884490bdd93f9a260cec/apps/desktop/src/window/DesktopWindow.ts)
 under the [MIT license](desktop/LICENSE-T3-CODE).

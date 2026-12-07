@@ -19,13 +19,18 @@ try {
     args: [fileURLToPath(new URL("./main.mjs", import.meta.url))],
     env,
   });
-  const page = await app.firstWindow();
+  const page = await app.firstWindow({ timeout: 15_000 });
+  page.setDefaultTimeout(12_000);
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  const pane = page.getByRole("region", { name: "Functions for this step" });
+  page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+  const pane = page.getByRole("region", { name: "Code workspace" });
   const clip = page.locator("#clip");
-  const code = page.locator("#code");
-  await pane.waitFor();
+  const code = page.locator("#ide-editor");
+  const pathLabel = page.locator("#ide-path");
+  const cursor = page.locator("#ide-position");
+  await pane.waitFor().catch(async (error) => {
+    throw new Error(await page.locator("#status").textContent() || error.message);
+  });
   assert.equal(await clip.count(), 1);
   assert.equal(await page.getByRole("button", { name: "Start live app" }).count(), 0);
   assert.equal(await page.locator("#preview").getAttribute("src"), null);
@@ -56,18 +61,62 @@ try {
 
   await page.getByRole("button", { name: "Open API workflow" }).click();
   await page.getByRole("button", { name: "Build the term query", exact: true }).click();
-  await code.locator('[data-active][data-line="70"]').filter({ hasText: "CONTAINS" }).waitFor();
+  await cursor.filter({ hasText: "Ln 70" }).waitFor();
   assert.equal(await clip.getAttribute("src"), "/clips/submit.webm");
-  await pane.getByRole("button", { name: "Focus code" }).click();
-  await code.press("BracketRight");
-  await code.press("m");
-  await code.locator('[data-line="12"] .vim-caret').filter({ hasText: "q" }).waitFor();
-  await code.press("Control+o");
-  await code.locator('[data-line="70"] .vim-caret').waitFor();
-  await pane.getByLabel("Source file", { exact: true }).selectOption("frontend/src/actions.tsx");
-  await code.locator('[data-line="1"]').waitFor();
-  assert.equal(await pane.getByRole("button", { name: "Full file" }).getAttribute("aria-pressed"), "true");
+  await pane.getByRole("button", { name: "Comment on line" }).click();
+  await page.getByRole("heading", { name: "Inline comment" }).waitFor();
+  assert.match(await page.locator("#destination").textContent(), /api\/main.py · Line 70/);
+  await page.getByRole("button", { name: "Close comment" }).click();
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+p" : "Control+p");
+  const filter = page.getByRole("searchbox", { name: "Filter reviewed files" });
+  await filter.fill("api errors");
+  await filter.press("Enter");
+  await pathLabel.filter({ hasText: "api/errors.py" }).waitFor();
+  assert.ok(await pane.getByRole("group", { name: "Open files" }).getByRole("button", { name: "main.py", exact: true }).isVisible());
+  await pane.getByRole("button", { name: "main.py", exact: true }).click();
+  await cursor.filter({ hasText: "Ln 70" }).waitFor();
   assert.equal(await clip.getAttribute("src"), "/clips/submit.webm");
+  await pane.getByRole("button", { name: "Find", exact: true }).click();
+  const find = code.locator(".find-widget textarea, .find-widget input").first();
+  await find.fill("CONTAINS");
+  await code.locator(".matchesCount").filter({ hasText: "1 of 1" }).waitFor();
+  await page.keyboard.press("Escape");
+
+  await pane.getByRole("button", { name: "Symbols", exact: true }).click();
+  const symbol = page.locator(".quick-input-widget input");
+  await symbol.fill("@search_terms");
+  await page.keyboard.press("Enter");
+  await cursor.filter({ hasText: "Ln 65" }).waitFor();
+  assert.equal(await page.request.get(origin + "/api/source?path=.env").then((res) => res.status()), 404);
+  assert.equal(await pane.getByRole("button", { name: "Vim", exact: true }).getAttribute("aria-pressed"), "true");
+  await page.keyboard.press("BracketRight");
+  await page.keyboard.press("m");
+  await pathLabel.filter({ hasText: "api/database.py" }).waitFor();
+  await page.keyboard.press("Control+o");
+  await pathLabel.filter({ hasText: "api/main.py" }).waitFor();
+
+  await page.getByRole("button", { name: "Open Frontend workflow" }).click();
+  await page.getByRole("button", { name: "Submit search", exact: true }).click();
+  await pane.getByRole("button", { name: "useSearchTerm", exact: true }).click();
+  await cursor.filter({ hasText: "Ln 34" }).waitFor();
+  const call = code.locator(".view-line").filter({ hasText: /queryFn.*searchTerms/ });
+  await call.scrollIntoViewIfNeeded();
+  const callPoint = await call.evaluate((node) => {
+    const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (text.nextNode()) {
+      const word = text.currentNode.textContent.indexOf("searchTerms");
+      if (word === -1) continue;
+      const range = document.createRange();
+      range.setStart(text.currentNode, word + 2);
+      range.setEnd(text.currentNode, word + 3);
+      const rect = range.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    }
+    throw new Error("The searchTerms call is outside the code viewport.");
+  });
+  await page.mouse.click(callPoint.x, callPoint.y);
+  await page.keyboard.press("F12");
+  await pathLabel.filter({ hasText: "frontend/src/actions.tsx" }).waitFor();
   assert.deepEqual(errors, []);
   if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
     await page.getByRole("button", { name: "Open Frontend workflow" }).click();
@@ -76,7 +125,7 @@ try {
     await page.locator(".page-header").scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
   }
-  console.log("Electron opened the architecture, played all four clips, and navigated code without starting the live app.");
+  console.log("Electron passed clip playback, the file picker, open tabs, Find, symbol navigation, cross-file Go to Definition, Vim jumps, and inline comment targeting.");
 } finally {
   await app?.close();
   await rm(profile, { recursive: true, force: true });

@@ -20,6 +20,13 @@ const assets = new Map([
   ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
   ...pilot.steps.map(({ id }) => [`/clips/${id}.webm`, [`clips/${id}.webm`, "video/webm"]]),
 ]);
+const editorTypes = new Map([
+  ["/ide/editor.js", "text/javascript"],
+  ["/ide/editor.css", "text/css"],
+  ["/ide/editor.worker.js", "text/javascript"],
+  ["/ide/ts.worker.js", "text/javascript"],
+  ["/ide/codicon.ttf", "font/ttf"],
+]);
 
 function serveVideo(request, response, data, type) {
   const headers = { "content-type": type, "accept-ranges": "bytes" };
@@ -98,6 +105,7 @@ export async function createReviewer({
   github = createGitHub(pilot.repository),
   launch = startLive,
   playbackOnly = false,
+  editorAssets,
 } = {}) {
   const [pr, files, viewer] = await Promise.all([github.read(pilot.number), github.files(pilot.number), github.viewer()]);
   const latest = await github.read(pilot.number);
@@ -109,6 +117,13 @@ export async function createReviewer({
   try { await git(["cat-file", "-e", pr.head + "^{commit}"]); } catch {
     await git(["fetch", "--no-tags", "origin", pr.head]);
   }
+  const reviewedSources = new Set(sources);
+  if (editorAssets) {
+    const { stdout } = await git(["ls-tree", "-r", "--name-only", "-z", pr.head, "--", "frontend/src", "frontend/e2e", "api"]);
+    for (const file of stdout.split("\0")) {
+      if (/\.(?:[cm]?[jt]sx?|py|css|json)$/.test(file)) reviewedSources.add(file);
+    }
+  }
 
   const token = randomUUID();
   const saving = new Set();
@@ -118,7 +133,8 @@ export async function createReviewer({
     const origin = "http://127.0.0.1:" + server.address()?.port;
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "no-referrer");
-    response.setHeader("Content-Security-Policy", "default-src 'self'; frame-src http://127.0.0.1:*; img-src 'self' data:; object-src 'none'; base-uri 'none'");
+    const editorStyle = editorAssets ? "; style-src 'self' 'unsafe-inline'" : "";
+    response.setHeader("Content-Security-Policy", "default-src 'self'; frame-src http://127.0.0.1:*; img-src 'self' data:; object-src 'none'; base-uri 'none'" + editorStyle);
     try {
       if (request.headers.host !== new URL(origin).host) throw problem(403, "Use the reviewer's loopback address.");
       const url = new URL(request.url, origin);
@@ -138,8 +154,15 @@ export async function createReviewer({
         }
         return;
       }
+      if (request.method === "GET" && editorAssets && editorTypes.has(path)) {
+        const data = await readFile(join(editorAssets, path.slice("/ide/".length)));
+        response.writeHead(200, { "content-type": editorTypes.get(path) });
+        response.end(data);
+        return;
+      }
       if (request.method === "GET" && path === "/api/review") {
-        json(response, { pilot, pr, viewer, token, changedFiles: [...diff.keys()], live });
+        json(response, { pilot, pr, viewer, token, changedFiles: [...diff.keys()], live,
+          workspaceFiles: editorAssets ? [...reviewedSources].sort() : undefined });
         return;
       }
       if (write && path === "/api/live") {
@@ -167,9 +190,9 @@ export async function createReviewer({
       }
       if (request.method === "GET" && path === "/api/source") {
         const file = url.searchParams.get("path");
-        if (!sources.has(file)) throw problem(404, "Select a source file in the walkthrough.");
+        if (!reviewedSources.has(file)) throw problem(404, "Select a source file in the reviewed workspace.");
         const { stdout: reviewed } = await git(["show", pr.head + ":" + file]);
-        const working = live ? await readFile(await sourceFile(live.workspace, file), "utf8") : reviewed;
+        const working = live && sources.has(file) ? await readFile(await sourceFile(live.workspace, file), "utf8") : reviewed;
         json(response, { path: file, reviewed, working, version: version(working), lines: diff.get(file) ?? [] });
         return;
       }
@@ -194,7 +217,7 @@ export async function createReviewer({
         const text = typeof draft.body === "string" ? draft.body.trim() : "";
         if (!text || text.length > 10_000) throw problem(400, "Enter a comment of 1 to 10,000 characters.");
         if (!["line", "overall"].includes(draft.kind)) throw problem(400, "Choose an inline or overall comment.");
-        if (draft.kind === "line" && (!sources.has(draft.path) ||
+        if (draft.kind === "line" && (!reviewedSources.has(draft.path) ||
             !diff.get(draft.path)?.some(({ line, side }) => line === draft.line && side === draft.side))) {
           throw problem(400, "Choose a line from the reviewed GitHub diff.");
         }

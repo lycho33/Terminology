@@ -1,5 +1,6 @@
 const byId = (id) => document.getElementById(id);
 const playback = new URLSearchParams(location.search).get("view") === "desktop";
+let desktopIDE;
 const state = {
   review: null,
   frame: null,
@@ -128,7 +129,7 @@ function selectFrame(index, fn = storyFrames[index].functions[0]) {
   byId("step-description").textContent = frame.detail;
   const controls = frame.functions.map((fn) => {
     const control = button(fn.name, "function-button", () => selectFunction(fn));
-    control.setAttribute("aria-controls", "code");
+    control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
     return control;
   });
   byId("functions").replaceChildren(...controls);
@@ -160,7 +161,7 @@ function renderWorkflow(layer, moveFocus = false) {
     const number = element("span", String(index + 1), "step-number");
     number.setAttribute("aria-hidden", "true");
     control.append(number, element("span", frame.name));
-    control.setAttribute("aria-controls", "code");
+    control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
     item.append(control);
     return item;
   }));
@@ -441,6 +442,7 @@ byId("full-file").addEventListener("click", () => {
 });
 
 async function openFile(fn) {
+  if (desktopIDE) return desktopIDE.reveal(fn.path, fn.line);
   const selection = ++state.sourceRequest;
   state.file = fn;
   if (playback) byId("source-file").value = fn.path;
@@ -705,7 +707,28 @@ try {
       for (const fn of functions) if (!definitions.has(fn.name)) definitions.set(fn.name, fn);
     }
   }
-  if (playback) {
+  if (playback && state.review.workspaceFiles) {
+    try {
+      const stylesheet = element("link");
+      stylesheet.rel = "stylesheet";
+      stylesheet.href = "/ide/editor.css";
+      document.head.append(stylesheet);
+      const { createWorkspace } = await import("/ide/editor.js");
+      desktopIDE = createWorkspace({
+        paths: state.review.workspaceFiles,
+        read: (path) => request("/api/source?" + new URLSearchParams({ path })),
+        comment: ({ path, line }) => openComment({ kind: "line", path, line, side: "RIGHT" }),
+        functions: () => storyFrames.flatMap(({ functions }) => functions)
+          .filter((fn, index, all) => all.findIndex((candidate) => sameFunction(candidate, fn)) === index),
+      });
+      byId("desktop-ide").hidden = false;
+      byId("legacy-code-panel").hidden = true;
+      byId("code-title").textContent = "Code workspace";
+    } catch (error) {
+      status("Code workspace unavailable. " + error.message);
+    }
+  }
+  if (playback && !desktopIDE) {
     for (const path of new Set([...definitions.values()].map(({ path }) => path))) {
       const option = element("option", path);
       option.value = path;

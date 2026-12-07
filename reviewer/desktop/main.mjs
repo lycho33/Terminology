@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { app, BrowserWindow, dialog, nativeTheme, shell } from "electron";
 import { createReviewer } from "../server.mjs";
+import { buildEditor } from "./build-editor.mjs";
 
 app.setName("Terminology PR Review");
 if (process.env.REVIEWER_DESKTOP_PROFILE) app.setPath("userData", process.env.REVIEWER_DESKTOP_PROFILE);
@@ -31,7 +32,7 @@ function openGitHub(url) {
 }
 
 async function start() {
-  reviewer = await createReviewer({ playbackOnly: true });
+  reviewer = await createReviewer({ playbackOnly: true, editorAssets: await buildEditor() });
   reviewer.server.listen(0, "127.0.0.1");
   await once(reviewer.server, "listening");
   const origin = "http://127.0.0.1:" + reviewer.server.address().port;
@@ -69,6 +70,7 @@ async function start() {
 }
 
 app.whenReady().then(start).catch((error) => {
+  console.error(error.message);
   dialog.showErrorBox("Cannot start Terminology PR Review", error.message);
   app.quit();
 });

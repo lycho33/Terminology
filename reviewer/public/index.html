@@ -83,6 +83,32 @@
             </div>
           </div>
           <div id="functions" class="function-list" role="group" aria-label="Related functions"></div>
+          <div id="desktop-ide" hidden>
+            <div class="ide-toolbar" aria-label="Code navigation">
+              <button id="ide-files" type="button" title="Command or Ctrl+P">Open file</button>
+              <button id="ide-symbols" type="button" title="Command or Ctrl+Shift+O">Symbols</button>
+              <button id="ide-find" type="button" title="Command or Ctrl+F">Find</button>
+              <button id="ide-vim" type="button" aria-pressed="true">Vim</button>
+              <button id="ide-comment" type="button" disabled>Comment on line</button>
+            </div>
+            <div id="ide-tabs" class="ide-tabs" role="group" aria-label="Open files"></div>
+            <p id="ide-path" class="file"></p>
+            <div id="ide-editor" class="ide-editor"></div>
+            <div class="ide-status">
+              <span id="ide-mode"></span>
+              <span id="ide-position"></span>
+            </div>
+            <p id="ide-message" role="status" class="hint" hidden></p>
+            <dialog id="ide-picker" aria-labelledby="ide-picker-title">
+              <div class="section-heading">
+                <h2 id="ide-picker-title">Open a reviewed file</h2>
+                <button id="ide-picker-close" type="button">Close</button>
+              </div>
+              <input id="ide-query" type="search" aria-label="Filter reviewed files" autocomplete="off" autofocus>
+              <ul id="ide-results" class="ide-results"></ul>
+            </dialog>
+          </div>
+          <div id="legacy-code-panel">
           <div id="source-picker" class="source-picker" hidden>
             <label for="source-file">Source file</label>
             <select id="source-file"></select>
@@ -122,6 +148,7 @@
             <span id="vim-position"></span>
           </div>
           <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
+          </div>
           <button id="frame-comment" class="frame-action" type="button">Comment on behavior</button>
         </section>
       </div>
