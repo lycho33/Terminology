@@ -169,11 +169,16 @@ function renderWorkflow(layer, moveFocus = false) {
     number.setAttribute("aria-hidden", "true");
     if (index < steps.length) control.append(number);
     control.append(element("span", frame.name));
-    if (frame.gaps?.length) {
-      const marker = element("span", "Test gap", "test-gap-marker");
-      marker.setAttribute("aria-hidden", "true");
-      control.setAttribute("aria-description", "Test coverage gap in the reviewed PR");
-      control.append(marker);
+    const markers = [];
+    if (frame.newCoverage?.length) markers.push(["New test coverage", "new-test-marker"]);
+    if (frame.gaps?.length) markers.push(["Test gap", "test-gap-marker"]);
+    if (markers.length) {
+      control.setAttribute("aria-description", markers.map(([label]) => label).join(". "));
+      for (const [label, className] of markers) {
+        const marker = element("span", label, "coverage-marker " + className);
+        marker.setAttribute("aria-hidden", "true");
+        control.append(marker);
+      }
     }
     control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
     storyControls.push(control);
@@ -183,10 +188,14 @@ function renderWorkflow(layer, moveFocus = false) {
   storyList.replaceChildren(...items.slice(0, steps.length));
   byId("edge-list").replaceChildren(...items.slice(steps.length));
   byId("edge-cases").hidden = !edgeCases.length;
-  const gapsCount = edgeCases.filter(({ gaps }) => gaps?.length).length;
-  const gapSummary = byId("gap-summary");
-  gapSummary.textContent = gapsCount + (gapsCount === 1 ? " case has" : " cases have") + " a test gap in the reviewed PR.";
-  gapSummary.hidden = !gapsCount;
+  const addedCount = edgeCases.filter(({ newCoverage }) => newCoverage?.length).length;
+  const gapCount = edgeCases.filter(({ gaps }) => gaps?.length).length;
+  const { pr, pilot } = state.review;
+  byId("coverage-summary").textContent = [
+    addedCount + (addedCount === 1 ? " case" : " cases") + " with new test coverage",
+    gapCount + (gapCount === 1 ? " case" : " cases") + " with a test gap",
+    "PR #" + pilot.number + " at " + pr.head.slice(0, 7),
+  ].join(" · ");
   const opening = selectFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
@@ -218,7 +227,8 @@ function showClip(frame) {
   byId("case-observation").textContent = frame.observation ?? "";
   byId("case-observation").hidden = !frame.observation;
   byId("replay-clip").hidden = clip.hidden = Boolean(frame.observation);
-  showCaseEvidence(frame.evidence ?? []);
+  showCaseEvidence("case-coverage", "case-coverage-list", frame.newCoverage ?? []);
+  showCaseEvidence("case-evidence", "case-tests", frame.evidence ?? []);
   showCaseGaps(frame.gaps ?? []);
   if (clip.hidden) {
     clip.pause();
@@ -229,9 +239,9 @@ function showClip(frame) {
   replayClip();
 }
 
-function showCaseEvidence(tests) {
-  byId("case-evidence").hidden = !tests.length;
-  byId("case-tests").replaceChildren(...tests.map((test) => {
+function showCaseEvidence(panel, list, tests) {
+  byId(panel).hidden = !tests.length;
+  byId(list).replaceChildren(...tests.map((test) => {
     const row = element("li");
     row.append(element("p", test.assertion, "hint"), evidenceControl(test));
     return row;

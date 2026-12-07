@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pilot } from "../pilot.mjs";
 
 const require = createRequire(import.meta.url);
 const tooling = resolve(process.env.REVIEWER_TOOLING ?? ".");
@@ -54,7 +55,8 @@ try {
   assert.equal(range.status(), 206);
   assert.equal((await range.body()).length, 8);
   assert.equal((await page.request.get(origin + "/clips/type.webm", { headers: { range: "bytes=4000000-" } })).status(), 416);
-  const { token, live } = await (await page.request.get(origin + "/api/review")).json();
+  const { pr, token, live } = await (await page.request.get(origin + "/api/review")).json();
+  assert.equal(pr.head, pilot.head);
   assert.equal(live, undefined);
   const liveRequest = await page.request.post(origin + "/api/live", { headers: { "x-review-token": token }, data: {} });
   assert.equal(liveRequest.status(), 409);
@@ -195,58 +197,87 @@ try {
   const edgeCases = page.getByRole("region", { name: "Edge cases and errors" });
   const evidence = page.getByRole("region", { name: "What the tests check" });
   const coverageGaps = page.getByRole("region", { name: "Test coverage gaps" });
-  assert.equal(await edgeCases.locator(".test-gap-marker").count(), 5);
-  assert.match(await edgeCases.locator("#gap-summary").textContent(), /5 cases/);
+  const newCoverage = page.getByRole("region", { name: "New test coverage" });
+  const summary = edgeCases.locator("#coverage-summary");
+  assert.equal(await edgeCases.locator(".test-gap-marker").count(), 2);
+  assert.equal(await edgeCases.locator(".new-test-marker").count(), 7);
+  assert.equal(await summary.textContent(),
+    "7 cases with new test coverage · 2 cases with a test gap · PR #12 at " + pilot.head.slice(0, 7));
   const selectCase = (name) => edgeCases.getByRole("button", { name, exact: true }).click();
   const waitForClip = (id) => page.waitForFunction((path) => {
     const media = document.querySelector("#clip");
     return media.getAttribute("src") === path && media.currentTime >= 0.4 && media.videoWidth > 0;
   }, "/clips/" + id + ".webm");
-  for (const [name, id, hasGap] of [
-    ["Spaces, case, and punctuation", "normalized-search", true], ["Blank search", "blank-search", true],
-    ["Duplicate submit", "pending-search", true], ["No matches", "no-matches", false],
-    ["Service error and retry", "service-failure", true], ["Invalid response", "invalid-response", false],
-    ["Network failure", "network-failure", false], ["Search again after a rename", "repeat-after-rename", true],
+  for (const [name, id, panel] of [
+    ["Spaces, case, and punctuation", "normalized-search", newCoverage],
+    ["Blank search", "blank-search", newCoverage],
+    ["Duplicate submit", "pending-search", newCoverage],
+    ["No matches", "no-matches", evidence],
+    ["Service error and retry", "service-failure", newCoverage],
+    ["Invalid response", "invalid-response", newCoverage],
+    ["Network failure", "network-failure", newCoverage],
+    ["Search again after a rename", "repeat-after-rename", newCoverage],
+    ["Search again after creating a match", "repeat-after-create", coverageGaps],
+    ["Search again after deleting a match", "repeat-after-delete", coverageGaps],
   ]) {
     await selectCase(name);
-    await evidence.waitFor();
+    await panel.waitFor();
     await waitForClip(id);
-    assert.equal(await coverageGaps.isVisible(), hasGap);
+    assert.equal(await coverageGaps.isVisible(), panel === coverageGaps);
+    assert.equal(await newCoverage.isVisible(), panel === newCoverage);
   }
   await selectCase("Blank search");
   await cursor.filter({ hasText: "Ln 26," }).waitFor();
-  await evidence.getByRole("button", { name: "Open browser test", exact: true }).click();
+  await newCoverage.getByRole("button", { name: "Open blank input with visible results", exact: true }).click();
   await pathLabel.filter({ hasText: "frontend/e2e/search.spec.mjs" }).waitFor();
-  await cursor.filter({ hasText: "Ln 39," }).waitFor();
+  await cursor.filter({ hasText: "Ln 52," }).waitFor();
   assert.equal(await clip.getAttribute("src"), "/clips/blank-search.webm");
+
   await selectCase("Service error and retry");
-  assert.match(await page.locator("#clip-origin").textContent(), /simulated 503/);
+  assert.match(await page.locator("#clip-origin").textContent(), /two simulated 503 responses/);
   await evidence.getByRole("button", { name: "Open database outage browser test", exact: true }).click();
-  await cursor.filter({ hasText: "Ln 114," }).waitFor();
+  await cursor.filter({ hasText: "Ln 141," }).waitFor();
+
   await selectCase("Search again after a rename");
-  await coverageGaps.getByText("Cached search results after a rename", { exact: true }).waitFor();
-  await coverageGaps.getByRole("button", { name: "Open rename browser test", exact: true }).click();
+  await newCoverage.getByRole("button", { name: "Open repeated search after rename", exact: true }).click();
   await pathLabel.filter({ hasText: "frontend/e2e/crud.spec.mjs" }).waitFor();
-  await cursor.filter({ hasText: "Ln 125," }).waitFor();
+  await cursor.filter({ hasText: "Ln 128," }).waitFor();
   assert.equal(await clip.getAttribute("src"), "/clips/repeat-after-rename.webm");
+
+  await selectCase("Search again after creating a match");
+  await coverageGaps.getByText("Repeated search after create", { exact: true }).waitFor();
+  await coverageGaps.getByRole("button", { name: "Open create and reload test", exact: true }).click();
+  await cursor.filter({ hasText: "Ln 34," }).waitFor();
+
+  await selectCase("Search again after deleting a match");
+  await coverageGaps.getByText("Repeated search after delete", { exact: true }).waitFor();
+  await coverageGaps.getByRole("button", { name: "Open delete and reload test", exact: true }).click();
+  await cursor.filter({ hasText: "Ln 224," }).waitFor();
+  assert.equal(await clip.getAttribute("src"), "/clips/repeat-after-delete.webm");
   if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
     await page.waitForFunction(() => document.querySelector("#clip").currentTime > 1);
     await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
   }
 
   await page.getByRole("button", { name: "Open API workflow" }).click();
-  assert.equal(await edgeCases.locator(".test-gap-marker").count(), 3);
+  assert.equal(await edgeCases.locator(".test-gap-marker").count(), 0);
+  assert.equal(await edgeCases.locator(".new-test-marker").count(), 3);
   await selectCase("No matches");
   await pathLabel.filter({ hasText: "api/main.py" }).waitFor();
   await cursor.filter({ hasText: "Ln 76," }).waitFor();
   await selectCase("Missing query parameter");
   await page.locator("#case-observation").filter({ hasText: "HTTP 422" }).waitFor();
-  await coverageGaps.getByText("Empty or whitespace-only q", { exact: true }).waitFor();
-  await coverageGaps.getByText(/HTTP 200 and both seeded terms/).waitFor();
   assert.equal(await clip.isVisible(), false);
   await evidence.getByRole("button", { name: "Open API contract test", exact: true }).click();
   await pathLabel.filter({ hasText: "tests/test_api.py" }).waitFor();
   await cursor.filter({ hasText: "Ln 79," }).waitFor();
+
+  await selectCase("Blank query parameter");
+  await page.locator("#case-observation").filter({ hasText: "HTTP 200 for each request" }).waitFor();
+  await newCoverage.getByRole("button", { name: "Open blank API query test", exact: true }).click();
+  await pathLabel.filter({ hasText: "frontend/e2e/search.spec.mjs" }).waitFor();
+  await cursor.filter({ hasText: "Ln 87," }).waitFor();
+  assert.equal(await coverageGaps.isVisible(), false);
   assert.deepEqual(errors, []);
   console.log("Electron passed the edge case clips, API evidence, linked assertions, window resizing, Vim navigation, and inline comment targeting.");
 } finally {

@@ -3,14 +3,14 @@ import { searchCases } from "./search-cases.mjs";
 export const pilot = {
   repository: "lycho33/Terminology",
   number: 12,
-  head: "4e46487b8b6bb1ab3a2c306dd195d842affd1839",
+  head: "ec57d54b1a20fd77bff72bb4ca607b2d9bcea752",
   behavior: "Find a term by part of its name, then open its details.",
   intent: "A search fragment finds candidates. Selecting a full name opens the existing detail view.",
   edgeCases: searchCases,
   test: {
     path: "frontend/e2e/search.spec.mjs",
     line: 11,
-    label: "Partial search trims input, ignores case, and selects a matching term",
+    label: "Partial search finds prefix and interior matches and opens a term",
   },
   layers: [
     {
