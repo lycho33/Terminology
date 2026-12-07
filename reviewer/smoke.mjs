@@ -46,6 +46,52 @@ try {
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   await page.goto(url);
+
+  const frontendNode = page.getByRole("button", { name: "Open Frontend workflow" });
+  await frontendNode.click();
+  const frontendWorkflow = page.getByRole("dialog", { name: "Frontend workflow" });
+  await frontendWorkflow.getByRole("heading", { name: "Search form and result cards" }).waitFor();
+  await frontendWorkflow.getByRole("heading", { name: "Open a term" }).waitFor();
+  await page.keyboard.press("Escape");
+  await frontendWorkflow.waitFor({ state: "hidden" });
+  assert.equal(await frontendNode.evaluate((node) => node === document.activeElement), true);
+
+  await page.getByRole("button", { name: "Open API workflow" }).click();
+  const apiWorkflow = page.getByRole("dialog", { name: "API workflow" });
+  await apiWorkflow.getByRole("heading", { name: "Build the term query" }).waitFor();
+  if (process.env.REVIEWER_ARCHITECTURE_SCREENSHOT) {
+    await page.screenshot({ path: process.env.REVIEWER_ARCHITECTURE_SCREENSHOT });
+  }
+  await apiWorkflow.getByRole("button", { name: "View source for Build the term query" }).click();
+  await apiWorkflow.waitFor({ state: "hidden" });
+  await page.locator('.source-row[data-active][data-line="70"]').waitFor();
+  assert.equal(await page.locator("#file").textContent(), "api/main.py");
+
+  const canvas = page.locator("#architecture-canvas");
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "Reset board zoom" }).textContent(), "125%");
+  const bounds = await canvas.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 - 125, bounds.y + 12);
+  await page.mouse.up();
+  assert.ok(await canvas.evaluate((node) => node.scrollLeft) > 0);
+  await page.getByRole("button", { name: "Reset board zoom" }).click();
+  assert.equal(await canvas.evaluate((node) => node.scrollLeft), 0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open Neo4j workflow" }).click();
+  const databaseWorkflow = page.getByRole("dialog", { name: "Neo4j workflow" });
+  await databaseWorkflow.getByRole("heading", { name: "Read graph records" }).waitFor();
+  assert.ok(await databaseWorkflow.evaluate((node) => node.scrollWidth <= node.clientWidth));
+  await databaseWorkflow.getByRole("button", { name: "Back to architecture" }).click();
+  await databaseWorkflow.waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  await page.getByRole("heading", { name: "Architecture", exact: true }).scrollIntoViewIfNeeded();
+  if (process.env.REVIEWER_BOARD_SCREENSHOT) {
+    await page.screenshot({ path: process.env.REVIEWER_BOARD_SCREENSHOT });
+  }
+
   const started = page.waitForResponse((response) => response.url().endsWith("/api/live"), { timeout: 120_000 });
   await page.getByRole("button", { name: "Start live app" }).click();
   const liveResponse = await started;
@@ -147,7 +193,7 @@ try {
   assert.equal(preserved, config.live.workspace);
   assert.match(await readFile(changedFile, "utf8"), /STARTS WITH/);
   await assert.rejects(page.request.get(config.live.origin + "/"));
-  console.log("Live search, frontend and API edits, both comment paths, stale-PR rejection, and worktree retention passed. GitHub writes were simulated.");
+  console.log("Architecture drill-downs, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
 } finally {
   if (!preserved) {
     for (const [file, source] of originals) await writeFile(file, source);

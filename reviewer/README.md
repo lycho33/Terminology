@@ -28,8 +28,10 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 
 ## Walk through one change
 
-1. Open the **Frontend**, **API**, or **Neo4j** nodes to see their components.
-   Follow the storyboard or use the live app. Search for `base` and open
+1. Pan or zoom the architecture board. Select **Frontend**, **API**, or **Neo4j**
+   to open its workflow. Use **View source** to jump to a component, or
+   **Back to architecture** to choose another layer. Follow the storyboard or
+   use the live app. Search for `base` and open
    **Graph database**. The input and HTTP evidence come from the live app.
    The source explanations describe the reviewed code.
 2. Select **Read matches**. Choose **Edit live file** and change `CONTAINS` to

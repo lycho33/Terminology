@@ -24,8 +24,14 @@
         <h2 id="architecture-title">Architecture</h2>
         <p class="hint">Changed in PR <span class="sample-changed"></span> Active step <span class="sample-active"></span></p>
       </div>
-      <ol id="architecture" class="layers" aria-label="Data flow"></ol>
-      <div id="components" class="components"></div>
+      <div id="architecture-canvas" class="architecture-canvas" aria-label="Architecture canvas">
+        <ol id="architecture" class="layers" aria-label="System workflow"></ol>
+      </div>
+      <div class="board-tools" aria-label="Board zoom">
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="reset-zoom" type="button" aria-label="Reset board zoom">100%</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      </div>
     </section>
 
     <section class="story" aria-labelledby="story-title">
@@ -59,7 +65,7 @@
       <section class="panel code-panel" aria-labelledby="code-title">
         <div class="section-heading">
           <div>
-            <h2 id="code-title">Code</h2>
+            <h2 id="code-title" tabindex="-1">Code</h2>
             <p id="file" class="file"></p>
           </div>
           <div class="actions">
@@ -78,6 +84,17 @@
       <button id="overall-comment" disabled>Comment on PR</button>
     </footer>
   </main>
+
+  <dialog id="workflow" class="workflow-dialog" aria-labelledby="workflow-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="workflow-title"></h2>
+        <p id="workflow-detail" class="hint"></p>
+      </div>
+      <button id="close-workflow" type="button" autofocus>Back to architecture</button>
+    </div>
+    <ol id="workflow-nodes" class="workflow-nodes" aria-label="Component workflow"></ol>
+  </dialog>
 
   <dialog id="comment">
     <form id="comment-form">
