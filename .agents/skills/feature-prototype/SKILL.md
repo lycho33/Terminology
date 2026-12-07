@@ -12,19 +12,20 @@ of the prototype. Report any simulated API or storage behavior.
 
 ## Capture the design
 
-Write a short Playwright scenario in `frontend/e2e/` for the user action and
+Write a short Playwright scenario in `frontend/e2e/prototype.spec.mjs` for the user action and
 visible result. Add a named screenshot at a decision point when the last screen
 alone cannot explain the behavior. Run through the isolated wrapper in the
 [E2E guide](../../../docs/e2e-testing.md). The wrapper starts React, FastAPI,
 and temporary Neo4j and cleans up its services.
 
-For a hosted capture, when authorized to publish the prototype branch, push
-only the prototype and its scenario. Use the **CRUD E2E** workflow with the
-scenario file as `prototype_spec`. Use the prototype branch as the workflow ref.
+For a hosted capture, when authorized to publish the prototype branch, commit
+only the prototype and its scenario. Push a dedicated branch under
+`codex/prototype/`. That push starts the **CRUD E2E** workflow in capture
+mode. The prototype branch must contain the capture workflow from main.
 
 ```sh
-gh workflow run e2e.yml --ref <prototype-branch> -f prototype_spec=e2e/<scenario>.spec.mjs
-gh run list --workflow e2e.yml --commit <prototype-sha> --event workflow_dispatch
+git push origin HEAD:refs/heads/codex/prototype/<feature-name>
+gh run list --workflow e2e.yml --commit <prototype-sha> --event push
 gh run download <run-id> --pattern 'feature-prototype-*' --dir <output-dir>
 ```
 
@@ -34,7 +35,7 @@ failure. If GitHub Actions is unavailable, use local capture from the same
 commit and state where it ran.
 
 ```sh
-E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/<scenario>\.spec\.mjs$'
+E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/prototype\.spec\.mjs$'
 ```
 
 Give the lead the scenario steps, commit, artifact link, and what the demo

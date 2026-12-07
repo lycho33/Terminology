@@ -148,12 +148,13 @@ upload step warns that no report exists. Check that run's job logs.
 
 ## Record a prototype
 
-For a feature walkthrough, use the **CRUD E2E** workflow on the prototype
-branch. Set `prototype_spec` to the scenario file relative to `frontend`, for
-example `e2e/term-preview.spec.mjs`. The workflow runs that file in Chromium
+For a feature walkthrough, add `frontend/e2e/prototype.spec.mjs` on a
+disposable branch under `codex/prototype/`. A push to that branch starts
+the **CRUD E2E** workflow in capture mode. It runs the scenario in Chromium
 against the temporary stack on a GitHub-hosted runner. This mode skips the
 full CI checks and keeps successful screenshots, videos, and traces as well
-as failure evidence.
+as failure evidence. Pull request runs and standard manual runs still use
+the full suite.
 
 Download the `feature-prototype-*` artifact from the run. It includes the
 Playwright report and files under `test-results/`. Confirm that the run used
@@ -163,5 +164,5 @@ For local capture, set `E2E_CAPTURE=1` and pass the same scenario through the
 wrapper. Use one spec to keep the evidence focused.
 
 ```sh
-E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/term-preview\.spec\.mjs$'
+E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/prototype\.spec\.mjs$'
 ```
