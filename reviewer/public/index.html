@@ -84,7 +84,26 @@
             </div>
           </div>
           <p class="explanation" id="explanation"></p>
-          <div id="code" class="source" aria-label="Reviewed function code" tabindex="0"></div>
+          <div id="vim-tools" class="vim-tools">
+            <button id="vim-focus" type="button">Focus code</button>
+            <details class="vim-help">
+              <summary>Vim keys</summary>
+              <dl>
+                <dt><kbd>]m</kbd> / <kbd>[m</kbd></dt><dd>Next or previous function in this workflow</dd>
+                <dt><kbd>gd</kbd></dt><dd>Go to the function under the cursor</dd>
+                <dt><kbd>Ctrl+O</kbd> / <kbd>Ctrl+I</kbd></dt><dd>Go back or forward after a jump</dd>
+                <dt><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>Move the cursor</dd>
+                <dt><kbd>w</kbd> / <kbd>b</kbd></dt><dd>Move by word</dd>
+                <dt><kbd>gg</kbd> / <kbd>G</kbd></dt><dd>First or last line</dd>
+              </dl>
+            </details>
+          </div>
+          <div id="code" class="source" aria-label="Reviewed function code" aria-describedby="vim-hint" tabindex="0"></div>
+          <div id="vim-status" class="vim-status">
+            <span id="vim-hint">Vim Normal mode</span>
+            <span id="vim-message" role="status"></span>
+            <span id="vim-position"></span>
+          </div>
           <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
           <button id="frame-comment" class="frame-action" type="button">Comment on behavior</button>
         </section>

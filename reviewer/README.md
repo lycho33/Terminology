@@ -33,6 +33,10 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
    a related function to see the reviewed code on the right. With **Follow app
    actions** on, searching for `base` and opening **Graph database** selects the
    matching steps for the current layer.
+   Choose **Focus code** to use Vim keys. Use `]m` and `[m` to jump between
+   walkthrough functions in this workflow. Use `gd` on a function name to open
+   its definition when the walkthrough includes it. Use `Ctrl+O` and `Ctrl+I`
+   to go back or forward after a jump. Open **Vim keys** for cursor motions.
 2. In the **API** storyboard, select **Build the term query**. **Open in editor**
    opens the file and line in VS Code through a `vscode://` link. The file is in
    the live worktree. **Edit in browser** opens the same live file in the reviewer.

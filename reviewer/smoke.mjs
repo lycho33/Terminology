@@ -63,11 +63,49 @@ try {
 
   await chooseFrame("Frontend", "Submit search");
   assert.equal(await functionButton("handleSearchSubmit").getAttribute("aria-pressed"), "true");
+  const code = page.locator("#code");
+  const vimPosition = page.locator("#vim-position");
+  await code.locator('[data-active][data-line="25"]').waitFor();
+  await functionPanel.getByRole("button", { name: "Focus code" }).click();
+  await code.press("BracketRight");
+  await code.press("m");
+  await code.locator('[data-line="12"] .vim-caret').filter({ hasText: "T" }).waitFor();
+  assert.equal(await functionButton("TermProvider").getAttribute("aria-pressed"), "true");
+  await code.press("BracketRight");
+  await code.press("m");
+  await code.locator('[data-line="29"] .vim-caret').filter({ hasText: "u" }).waitFor();
+  assert.equal(await functionButton("useSearchTerm").getAttribute("aria-pressed"), "true");
+  await code.press("BracketLeft");
+  await code.press("m");
+  await code.locator('[data-line="12"] .vim-caret').waitFor();
+  assert.equal(await functionButton("TermProvider").getAttribute("aria-pressed"), "true");
+
   await functionButton("useSearchTerm").click();
-  await page.locator('#code [data-active][data-line="34"]').filter({ hasText: "searchTerms" }).waitFor();
-  await functionButton("searchTerms").click();
-  await page.locator('#code [data-active][data-line="17"]').filter({ hasText: "URLSearchParams" }).waitFor();
+  await code.locator('[data-active][data-line="34"]').filter({ hasText: "searchTerms" }).waitFor();
+  await functionPanel.getByRole("button", { name: "Focus code" }).click();
+  for (let index = 0; index < 4; index++) await code.press("w");
+  const callSite = await vimPosition.textContent();
+  await code.press("g");
+  await code.press("d");
+  await code.locator('[data-line="11"] .vim-caret').filter({ hasText: "s" }).waitFor();
   assert.equal(await functionButton("searchTerms").getAttribute("aria-pressed"), "true");
+  await code.press("Control+o");
+  await code.locator('[data-line="34"] .vim-caret').filter({ hasText: "s" }).waitFor();
+  assert.equal(await vimPosition.textContent(), callSite);
+  await code.press("Control+i");
+  await code.locator('[data-line="11"] .vim-caret').filter({ hasText: "s" }).waitFor();
+  await code.press("G");
+  await code.locator('[data-line="46"] .vim-caret').waitFor();
+  await code.press("g");
+  await code.press("g");
+  await code.locator('[data-line="11"] .vim-caret').waitFor();
+  await code.press("BracketRight");
+  await code.press("m");
+  await code.locator('[data-line="437"] .vim-caret').filter({ hasText: "T" }).waitFor();
+  assert.equal(await frontendWorkflow.getByRole("button", { name: "Show matching terms", exact: true })
+    .getAttribute("aria-current"), "step");
+  await code.press("Control+o");
+  await code.locator('[data-line="11"] .vim-caret').waitFor();
 
   await boardNode("API").click();
   const apiWorkflow = workflow("API");
@@ -122,7 +160,7 @@ try {
   const app = page.frameLocator("#preview");
   const input = app.getByRole("textbox", { name: "Search Term" });
   await boardNode("Frontend").click();
-  await input.fill("base");
+  await input.pressSequentially("base");
   await chooseFrame("Frontend", "Submit search");
   assert.equal(await input.inputValue(), "base");
   await app.getByRole("button", { name: "Search", exact: true }).click();
@@ -229,7 +267,7 @@ try {
   assert.equal(preserved, config.live.workspace);
   assert.match(await readFile(changedFile, "utf8"), /STARTS WITH/);
   await assert.rejects(page.request.get(config.live.origin + "/"));
-  console.log("Live app and function walkthrough, VS Code link target, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
+  console.log("Vim function jumps and history, live walkthrough, VS Code link target, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
 } finally {
   if (!preserved) {
     for (const [file, source] of originals) await writeFile(file, source);

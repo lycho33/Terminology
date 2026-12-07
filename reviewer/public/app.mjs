@@ -87,7 +87,7 @@ function workflowFor(layer) {
         scope("useSearchTerm", hooks, 29, 39, 34, "Key the query by the fragment and call searchTerms."),
         scope("searchTerms", actions, 11, 46, 17, "Send the fragment as the q parameter and check the response.")),
       frame("Show matching terms", "Look for Graph database in the results.", "match",
-        scope("TermsList", terms, 481, 490, 485, "Render one card for each result when the query succeeds.")),
+        scope("TermsList", terms, 437, 490, 485, "Render one card for each result when the query succeeds.")),
       frame("Open a term", "Select Graph database to see its definition.", "open",
         scope("handleClick", terms, 492, 499, 497, "Select the full term name and clear the search results."),
         scope("useFetchTerm", hooks, 18, 27, 23, "Use the selected name to fetch its details."),
@@ -114,7 +114,7 @@ function workflowFor(layer) {
   ];
 }
 
-function selectFrame(index) {
+function selectFrame(index, fn = storyFrames[index].functions[0]) {
   const frame = storyFrames[index];
   state.frame = frame;
   for (const [step, item] of Array.from(storyList.children).entries()) {
@@ -129,12 +129,12 @@ function selectFrame(index) {
     return control;
   });
   byId("functions").replaceChildren(...controls);
-  return selectFunction(frame.functions[0]);
+  return selectFunction(fn);
 }
 
 function selectFunction(fn) {
   for (const [index, control] of Array.from(byId("functions").children).entries()) {
-    control.setAttribute("aria-pressed", String(state.frame.functions[index] === fn));
+    control.setAttribute("aria-pressed", String(sameFunction(state.frame.functions[index], fn)));
   }
   return openFile(fn);
 }
@@ -150,6 +150,7 @@ function renderWorkflow(layer, moveFocus = false) {
   heading.textContent = layer.name + " workflow";
   byId("workflow").hidden = false;
   storyFrames = workflowFor(layer);
+  vim.back.length = vim.forward.length = 0;
   storyList.replaceChildren(...storyFrames.map((frame, index) => {
     const item = element("li");
     const control = button("", "story-step", () => selectFrame(index));
@@ -176,6 +177,174 @@ function sourceRow(text, line, activeLine) {
   return row;
 }
 
+const codeView = byId("code");
+const vim = { row: null, line: 0, column: 0, pending: "", back: [], forward: [] };
+
+function sameFunction(first, second) {
+  return first.path === second.path && first.name === second.name;
+}
+
+function moveCursor(line, column) {
+  const row = codeView.querySelector('[data-line="' + line + '"]');
+  if (!row) return;
+  if (vim.row) vim.row.textContent = vim.row.textContent;
+  const code = row.querySelector("code");
+  const text = code.textContent;
+  const nextColumn = Math.max(0, Math.min(text.length - 1, column ?? text.search(/\S/)));
+  const caret = element("span", text.charAt(nextColumn), "vim-caret");
+  code.replaceChildren(text.slice(0, nextColumn), caret, text.slice(nextColumn + 1));
+  Object.assign(vim, { row: code, line, column: nextColumn });
+  byId("vim-position").textContent = "Ln " + line + ", Col " + (nextColumn + 1);
+  updateEditorLink(line);
+
+  const viewBounds = codeView.getBoundingClientRect();
+  const caretBounds = caret.getBoundingClientRect();
+  if (caretBounds.top < viewBounds.top || caretBounds.bottom > viewBounds.bottom) {
+    codeView.scrollTop += caretBounds.top - viewBounds.top - codeView.clientHeight / 3;
+  }
+}
+
+function updateEditorLink(line) {
+  const link = byId("frame-open");
+  link.hidden = !state.live || !state.source || state.editing;
+  if (link.hidden) return;
+  const workspace = state.live.workspace.replaceAll("\\", "/");
+  const file = (workspace + "/" + state.file.path).split("/").map(encodeURIComponent).join("/");
+  link.href = "vscode://file" + (file.startsWith("/") ? file : "/" + file) + ":" + line + ":1";
+}
+
+function vimLocation() {
+  return { fn: state.file, frame: state.frame, line: vim.line, column: vim.column };
+}
+
+async function visit(location) {
+  const { fn, frame, line, column } = location;
+  const loaded = frame === state.frame
+    ? await selectFunction(fn)
+    : await selectFrame(storyFrames.indexOf(frame), fn);
+  if (!loaded) return;
+  if (line !== undefined) {
+    moveCursor(line, column);
+    return;
+  }
+
+  const definition = state.source.reviewed.split("\n").slice(fn.start - 1, fn.end)
+    .findIndex((text) => text.includes(fn.name));
+  if (definition !== -1) {
+    const definitionLine = fn.start + definition;
+    const text = codeView.querySelector('[data-line="' + definitionLine + '"] code').textContent;
+    moveCursor(definitionLine, text.indexOf(fn.name));
+  }
+}
+
+function jumpTo(location, unavailable) {
+  if (!location) {
+    byId("vim-message").textContent = unavailable;
+    return;
+  }
+  vim.back.push(vimLocation());
+  vim.forward.length = 0;
+  void visit(location);
+}
+
+function jumpByFunction(direction) {
+  const functions = [];
+  for (const frame of storyFrames) {
+    for (const fn of frame.functions) {
+      if (!functions.some((item) => sameFunction(item.fn, fn))) functions.push({ fn, frame });
+    }
+  }
+  const index = functions.findIndex(({ fn }) => sameFunction(fn, state.file));
+  jumpTo(functions[index + direction], direction > 0 ? "No next function in this workflow." : "No previous function in this workflow.");
+}
+
+function jumpToDefinition() {
+  const text = vim.row?.textContent ?? "";
+  const word = [...text.matchAll(/[\w$]+/g)]
+    .find((token) => token.index <= vim.column && vim.column < token.index + token[0].length)?.[0];
+  const local = storyFrames.flatMap((frame) => frame.functions.map((fn) => ({ fn, frame })));
+  const target = local.find(({ fn }) => fn.name === word);
+  const fn = definitions.get(word);
+  jumpTo(target ?? (fn && { fn, frame: state.frame }), word
+    ? "No walkthrough definition for " + word + "."
+    : "Place the cursor on a function name.");
+}
+
+const definitions = new Map();
+byId("vim-focus").addEventListener("click", () => codeView.focus());
+codeView.addEventListener("blur", () => { vim.pending = ""; });
+codeView.addEventListener("click", (event) => {
+  if (event.target.closest("button") || !state.source) return;
+  const caret = document.caretPositionFromPoint?.(event.clientX, event.clientY)
+    ?? document.caretRangeFromPoint?.(event.clientX, event.clientY);
+  const node = caret?.offsetNode ?? caret?.startContainer;
+  const code = event.target.closest("code");
+  const row = code?.closest("[data-line]");
+  if (!row || !code.contains(node) || !document.getSelection()?.isCollapsed) return;
+  const offset = document.createRange();
+  offset.selectNodeContents(code);
+  offset.setEnd(node, caret.offset ?? caret.startOffset);
+  codeView.focus({ preventScroll: true });
+  moveCursor(Number(row.dataset.line), offset.toString().length);
+});
+
+codeView.addEventListener("keydown", (event) => {
+  if (event.target !== codeView || !state.source || event.metaKey || event.altKey) return;
+  const { key } = event;
+  const { line, column } = vim;
+  const commands = {
+    h: () => moveCursor(line, column - 1),
+    j: () => moveCursor(line + 1, column),
+    k: () => moveCursor(line - 1, column),
+    l: () => moveCursor(line, column + 1),
+    w: () => moveWord(1),
+    b: () => moveWord(-1),
+    gg: () => moveCursor(state.file.start),
+    G: () => moveCursor(state.file.end),
+    gd: jumpToDefinition,
+    "[m": () => jumpByFunction(-1),
+    "]m": () => jumpByFunction(1),
+  };
+  if (event.ctrlKey) {
+    if (key.toLowerCase() !== "o" && key.toLowerCase() !== "i") return;
+    event.preventDefault();
+    vim.pending = "";
+    const back = key.toLowerCase() === "o";
+    const location = (back ? vim.back : vim.forward).pop();
+    if (!location) return;
+    (back ? vim.forward : vim.back).push(vimLocation());
+    byId("vim-message").textContent = "";
+    void visit(location);
+    return;
+  }
+
+  const command = vim.pending + key;
+  if (key === "Shift") return;
+  vim.pending = "";
+  byId("vim-message").textContent = "";
+  if (Object.hasOwn(commands, command)) {
+    event.preventDefault();
+    commands[command]();
+  } else if (key === "g" || key === "[" || key === "]") {
+    event.preventDefault();
+    vim.pending = key;
+  }
+});
+
+function moveWord(direction) {
+  const { start, end } = state.file;
+  for (let line = vim.line; line >= start && line <= end; line += direction) {
+    const text = codeView.querySelector('[data-line="' + line + '"] code').textContent;
+    const columns = [...text.matchAll(/[\w$]+|[^\w$\s]+/g)].map((token) => token.index);
+    if (direction < 0) columns.reverse();
+    const column = columns.find((index) => line !== vim.line || (index - vim.column) * direction > 0);
+    if (column !== undefined) {
+      moveCursor(line, column);
+      return;
+    }
+  }
+}
+
 function renderEditor() {
   const source = state.source;
   byId("editor").hidden = !state.editing;
@@ -188,15 +357,12 @@ function renderEditor() {
   byId("file").textContent = path + ":" + line;
   byId("explanation").textContent = detail;
   byId("source-version").textContent = state.editing ? "Live worktree file" : "Reviewed PR code";
-  const editorLink = byId("frame-open");
-  editorLink.hidden = !state.live || !source || state.editing;
-  if (!editorLink.hidden) {
-    const workspace = state.live.workspace.replaceAll("\\", "/");
-    const file = (workspace + "/" + path).split("/").map(encodeURIComponent).join("/");
-    editorLink.href = "vscode://file" + (file.startsWith("/") ? file : "/" + file) + ":" + line + ":1";
-  }
+  byId("vim-tools").hidden = state.editing;
+  byId("vim-status").hidden = state.editing;
+  updateEditorLink(line);
   if (!source) {
     byId("code").textContent = "Loading reviewed source…";
+    byId("vim-position").textContent = "";
     return;
   }
   if (state.editing) {
@@ -214,15 +380,16 @@ function renderEditor() {
     }
     return row;
   });
-  const view = byId("code");
-  view.replaceChildren(...rows);
-  const row = rows[line - start];
-  view.scrollTop = row ? row.offsetTop - view.clientHeight / 3 : 0;
+  codeView.replaceChildren(...rows);
+  codeView.scrollTop = 0;
+  moveCursor(line);
 }
 
 async function openFile(fn) {
   const selection = ++state.sourceRequest;
   state.file = fn;
+  vim.pending = "";
+  byId("vim-message").textContent = "";
   state.source = null;
   state.editing = false;
   renderEditor();
@@ -231,6 +398,7 @@ async function openFile(fn) {
     if (selection !== state.sourceRequest) return;
     state.source = result;
     renderEditor();
+    return true;
   } catch (error) {
     if (selection !== state.sourceRequest) return;
     byId("code").textContent = error.message;
@@ -468,6 +636,11 @@ try {
   byId("launch-live").disabled = false;
   if (live) connectLive(live);
   buildNavigation();
+  for (const layer of pilot.layers) {
+    for (const { functions } of workflowFor(layer)) {
+      for (const fn of functions) if (!definitions.has(fn.name)) definitions.set(fn.name, fn);
+    }
+  }
   await renderWorkflow(pilot.layers[0]);
 } catch (error) {
   status(error.message);
