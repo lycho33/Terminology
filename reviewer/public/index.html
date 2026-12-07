@@ -13,10 +13,11 @@
       <h1>Terminology PR review</h1>
       <a id="pr-link" hidden target="_blank" rel="noopener"></a>
     </div>
+    <div class="actions"><button id="choose-pr" type="button">Choose PR</button>
     <div id="live-controls" class="actions">
       <button class="primary" id="start" disabled>Start live app</button>
       <button id="stop" hidden>Stop live app</button>
-    </div>
+    </div></div>
   </header>
   <main>
     <section class="architecture" aria-labelledby="architecture-title">
@@ -35,6 +36,12 @@
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="other-changes" class="panel" hidden>
+      <h2>Other changes in the GitHub diff</h2>
+      <p class="hint">These files are removed or cannot open in the source viewer.</p>
+      <ul id="other-files"></ul>
+      <a id="files-link" target="_blank" rel="noopener">Open GitHub diff</a>
+    </section>
     <section id="workflow" class="story" aria-labelledby="workflow-title" hidden>
       <div class="section-heading">
         <div>
@@ -53,6 +60,7 @@
       </section>
 
       <div class="workbench">
+        <div class="review-media">
         <section id="clip-panel" class="panel clip-panel" aria-labelledby="clip-title" hidden>
           <div class="section-heading">
             <div>
@@ -61,6 +69,7 @@
             </div>
             <button id="replay-clip" type="button">Replay step</button>
           </div>
+          <img id="step-screenshot" alt="" hidden>
           <video id="clip" controls muted playsinline preload="metadata" aria-labelledby="clip-title" aria-describedby="clip-caption clip-origin"></video>
           <pre id="case-observation" class="case-observation" aria-label="Observed API response" hidden></pre>
           <p id="clip-origin" class="hint">Recorded from the reviewed PR with a temporary test database.</p>
@@ -85,7 +94,7 @@
           </div>
           <div id="launch-prompt" class="launch-prompt">
             <p>Start Terminology with a temporary database.</p>
-            <p>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
+            <p id="pilot-prompt" hidden>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
             <button id="launch-live" class="primary" type="button" disabled>Start Terminology</button>
           </div>
           <iframe id="preview" title="Live Terminology" sandbox="allow-forms allow-scripts allow-same-origin" hidden></iframe>
@@ -95,6 +104,7 @@
           </div>
         </section>
 
+        </div>
         <section class="panel code-panel" aria-labelledby="code-title">
           <div class="section-heading code-heading">
             <div>
@@ -190,6 +200,22 @@
       <button id="overall-comment" disabled>Comment on PR</button>
     </footer>
   </main>
+
+  <dialog id="pr-picker" aria-labelledby="pr-picker-title">
+    <form id="pr-picker-form">
+      <div class="section-heading">
+        <h2 id="pr-picker-title">Choose a Terminology PR</h2>
+        <button id="close-pr-picker" type="button">Close</button>
+      </div>
+      <label for="pr-number">PR number</label>
+      <div class="actions">
+        <input id="pr-number" type="number" min="1" step="1" required>
+        <button type="submit">Open PR</button>
+      </div>
+    </form>
+    <p id="pr-picker-status" class="hint" role="status"></p>
+    <ul id="pr-picker-list" aria-label="Open pull requests"></ul>
+  </dialog>
 
   <dialog id="comment">
     <form id="comment-form">

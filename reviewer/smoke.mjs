@@ -20,9 +20,17 @@ const reviewer = await createReviewer({
   tooling,
   github: {
     ...github,
+    async list() {
+      return [{ number: 42, title: "A second review" }];
+    },
+    async files(number) {
+      return github.files(number === 42 ? pilot.number : number);
+    },
     async read(number) {
-      const pr = await github.read(number);
-      return moved ? { ...pr, head: "changed" } : pr;
+      const pr = await github.read(number === 42 ? pilot.number : number);
+      if (number === 42) return { ...pr, number, url: pr.url.replace(/12$/, "42"), title: "A second review" };
+      // The historical example can be closed. Comment writes use this open-PR fixture.
+      return { ...pr, state: "open", head: moved ? "changed" : pr.head };
     },
     async postLine(number, note) {
       sent.push({ number, kind: "line", ...note });
@@ -122,6 +130,7 @@ try {
   const canvas = page.locator("#architecture-canvas");
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Reset board zoom" }).textContent(), "125%");
+  await canvas.scrollIntoViewIfNeeded();
   const bounds = await canvas.boundingBox();
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 12);
   await page.mouse.down();
@@ -235,7 +244,10 @@ try {
   await page.getByRole("textbox", { name: "Comment", exact: true }).fill("Check the substring rule.");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   assert.equal(sent.length, 0);
+  const posted = page.waitForResponse((response) => response.url().endsWith("/api/comment"));
   await page.getByRole("button", { name: "Send to GitHub" }).click();
+  const commentResponse = await posted;
+  assert.equal(commentResponse.status(), 201, await commentResponse.text());
   await page.getByRole("link", { name: "Open on GitHub", exact: true }).waitFor();
   assert.deepEqual(sent[0], {
     number: 12, kind: "line", body: "Check the substring rule.", head: pilot.head,
@@ -267,7 +279,19 @@ try {
   assert.equal(preserved, config.live.workspace);
   assert.match(await readFile(changedFile, "utf8"), /STARTS WITH/);
   await assert.rejects(page.request.get(config.live.origin + "/"));
-  console.log("Vim function jumps and history, live walkthrough, VS Code link target, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
+  moved = false;
+  await page.getByRole("button", { name: "Choose PR" }).click();
+  await page.getByRole("link", { name: /^#42 / }).click();
+  await page.waitForURL(/\?pr=42$/);
+  await page.locator("#pr-link[href$='/pull/42']").waitFor();
+  await boardNode("API").click();
+  await page.locator("#behavior").filter({ hasText: "No storyboard evidence" }).waitFor();
+  const sourceLink = page.getByRole("button", { name: "api/main.py", exact: true });
+  await sourceLink.click();
+  await page.locator("#code code").first().waitFor();
+  assert.equal(await page.locator("#step-screenshot").isVisible(), false);
+  assert.deepEqual(browserErrors, []);
+  console.log("PR selection, Vim function jumps and history, live walkthrough, VS Code link target, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
 } finally {
   if (!preserved) {
     for (const [file, source] of originals) await writeFile(file, source);

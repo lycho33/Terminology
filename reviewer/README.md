@@ -1,7 +1,15 @@
 # Terminology PR review
 
-The first walkthrough uses [partial term search](https://github.com/lycho33/Terminology/pull/12).
-It is tied to the reviewed commit so the highlighted source and the comment targets match.
+Use **Choose PR** to open a Terminology pull request. Pick an open PR from the
+list or enter its number. To link directly, add `?pr=NUMBER` to the browser URL,
+or append `&pr=NUMBER` to the desktop URL. The reviewer pins the source and
+comment targets to the selected revision.
+
+[Partial term search (PR #12)](https://github.com/lycho33/Terminology/pull/12) is
+the built-in example. For a new PR, the board groups changed files and tests.
+The skill can attach a storyboard with screenshots and test references for that
+revision. Until then, files are available to review and no screenshots appear.
+Use **Open GitHub diff** for removed files and other files the viewer cannot open.
 
 ## Start the desktop reviewer
 
@@ -12,7 +20,7 @@ npm ci --prefix reviewer/desktop
 npm start --prefix reviewer/desktop
 ```
 
-Select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
+In the PR #12 example, select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
 marks the parts with changes in the PR. Select a step to play its clip on the
 left and see its related code on the right. Use **Replay step** to play it again.
 The clips come from the reviewed PR running in an isolated test worktree. Steps
@@ -65,9 +73,11 @@ npm run test:e2e:setup --prefix frontend
 node reviewer/server.mjs
 ```
 
-Open the loopback URL from the last command. Select **Start live app** to launch
-the reviewed commit in a separate worktree with seeded, temporary Neo4j data.
-The reviewer can fetch the pinned commit from the remote if the clone lacks it.
+Open the loopback URL from the last command. For trusted branches in this
+repository, choose **Start live app** to run the reviewed commit in a separate
+worktree with seeded, temporary Neo4j data. Fork PRs open with source and any
+attached evidence. The reviewer fetches the PR head if the local clone needs it.
+Keep the dependencies and setup required by the reviewed app available.
 
 An existing checkout with the same dependency files can supply the installed
 tools instead:
@@ -75,6 +85,40 @@ tools instead:
 ```sh
 REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 ```
+
+## Attach a walkthrough
+
+Create a local JSON file outside the reviewed source tree. Save PNG screenshots
+in the same folder. Start either reviewer with `REVIEWER_WALKTHROUGH` set to
+the JSON file's absolute path, then open the PR. The reviewer loads the
+walkthrough only when the PR number and full head SHA match. It keeps the
+changed-file view available when evidence refers to an earlier revision.
+
+```json
+{
+  "number": 42,
+  "head": "<full PR head SHA>",
+  "behavior": "Search for part of a term name.",
+  "steps": [
+    {
+      "title": "Find a matching term",
+      "detail": "The result list shows Graph database for base.",
+      "path": "frontend/src/terms/Term.tsx",
+      "line": 485,
+      "screenshot": "matching-term.png",
+      "test": {
+        "path": "frontend/e2e/search.spec.mjs",
+        "line": 11,
+        "assertion": "The test checks that the matching term appears."
+      }
+    }
+  ]
+}
+```
+
+Use line numbers from the reviewed commit. Order the steps within each layer.
+Both `screenshot` and `test` are optional. When they are present, the reviewer
+shows the evidence on the left and the linked source on the right.
 
 ## Walk through one change
 

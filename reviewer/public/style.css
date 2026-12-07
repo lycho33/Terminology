@@ -77,6 +77,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-
   user-select: none;
 }
 .layers li { position: relative; min-width: 0; }
+.layers[data-file-review] li::before, .layers[data-file-review] li::after { display: none; }
 .layers li:not(:last-child)::after {
   content: "";
   position: absolute;
@@ -255,3 +256,9 @@ dialog textarea { width: 100%; resize: vertical; }
   [data-desktop-window] .page-header { padding: 2.7rem .8rem .85rem; }
   iframe { height: clamp(16rem, 60dvh, 24rem); }
 }
+
+.review-media { display: grid; gap: .8rem; min-width: 0; }
+#step-screenshot { display: block; max-width: 100%; margin: .65rem auto; border-radius: 8px; }
+#pr-picker-list { max-height: 45vh; overflow: auto; padding-inline-start: 1.4rem; }
+#pr-picker-list li + li { margin-top: .55rem; }
+#other-files { overflow-wrap: anywhere; }

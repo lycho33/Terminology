@@ -1,5 +1,7 @@
 const byId = (id) => document.getElementById(id);
-const playback = new URLSearchParams(location.search).get("view") === "desktop";
+const params = new URLSearchParams(location.search);
+const playback = params.get("view") === "desktop";
+const selectedPR = params.get("pr");
 let desktopIDE;
 const state = {
   review: null,
@@ -23,8 +25,14 @@ function element(tag, text, className) {
   return node;
 }
 
+function reviewURL(path) {
+  const url = new URL(path, location.origin);
+  if (selectedPR) url.searchParams.set("pr", selectedPR);
+  return url;
+}
+
 async function request(path, data) {
-  const response = await fetch(path, data === undefined ? undefined : {
+  const response = await fetch(reviewURL(path), data === undefined ? undefined : {
     method: "POST",
     headers: { "content-type": "application/json", "x-review-token": state.review.token },
     body: JSON.stringify(data),
@@ -55,6 +63,40 @@ function button(text, className, callback) {
   return node;
 }
 
+function prLocation(number) {
+  const url = new URL(location.href);
+  url.searchParams.set("pr", number);
+  url.hash = "";
+  return url.href;
+}
+
+byId("choose-pr").addEventListener("click", async () => {
+  const picker = byId("pr-picker");
+  const message = byId("pr-picker-status");
+  const list = byId("pr-picker-list");
+  message.textContent = "Loading open pull requests…";
+  list.replaceChildren();
+  picker.showModal();
+  try {
+    const pulls = await request("/api/pull-requests");
+    message.textContent = pulls.length ? "" : "There are no open pull requests.";
+    list.replaceChildren(...pulls.map(({ number, title }) => {
+      const row = element("li");
+      const link = element("a", "#" + number + " " + title);
+      link.href = prLocation(number);
+      row.append(link);
+      return row;
+    }));
+  } catch {
+    message.textContent = "The list is unavailable. You can still enter a PR number.";
+  }
+});
+byId("close-pr-picker").addEventListener("click", () => byId("pr-picker").close());
+byId("pr-picker-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  location.assign(prLocation(byId("pr-number").value));
+});
+
 function changed(path) {
   return state.review.changedFiles.includes(path);
 }
@@ -71,6 +113,7 @@ let storyFrames = [];
 let storyControls = [];
 
 function workflowFor(layer) {
+  if (layer.frames) return layer.frames;
   const { layers } = state.review.pilot;
   const [frontend, api, data] = layers;
   const [terms, provider, hooks, actions] = frontend.files.map(({ path }) => path);
@@ -120,7 +163,10 @@ function workflowFor(layer) {
 
 function selectFrame(index, fn = storyFrames[index].functions[0]) {
   const frame = storyFrames[index];
-  if (playback && state.frame !== frame) showClip(frame);
+  if (state.frame !== frame) {
+    if (state.review.hasPilot && playback) showClip(frame);
+    if (!state.review.hasPilot) showStepEvidence(frame);
+  }
   state.frame = frame;
   for (const [step, control] of storyControls.entries()) {
     if (step === index) control.setAttribute("aria-current", "step");
@@ -218,6 +264,28 @@ function replayClip() {
   void clip.play().catch(() => {});
 }
 
+function showStepEvidence(frame) {
+  const evidence = frame.evidence ?? [];
+  const image = byId("step-screenshot");
+  const hasScreenshot = Boolean(frame.screenshot);
+  const panel = byId("clip-panel");
+  panel.hidden = !playback && !hasScreenshot && !evidence.length;
+  byId("clip").hidden = byId("replay-clip").hidden = true;
+  byId("clip-title").textContent = frame.name;
+  byId("clip-caption").textContent = frame.detail;
+  byId("clip-origin").textContent = hasScreenshot
+    ? "Screenshot attached to the reviewed revision."
+    : "No screenshot is attached to this step.";
+  image.hidden = !hasScreenshot;
+  if (hasScreenshot) {
+    image.src = reviewURL("/api/screenshot?" + new URLSearchParams({ file: frame.screenshot }));
+    image.alt = frame.name;
+  } else {
+    image.removeAttribute("src");
+  }
+  showCaseEvidence("case-evidence", "case-tests", evidence);
+}
+
 function showClip(frame) {
   const id = frame.clip ?? frame.event ?? "submit";
   byId("clip-title").textContent = frame.name;
@@ -258,6 +326,12 @@ function showCaseGaps(gaps) {
   }));
 }
 
+function reviewedGitHubLine(path, line) {
+  const { pr, pilot } = state.review;
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  return "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + encodedPath + "#L" + line;
+}
+
 function evidenceControl(evidence) {
   const label = "Open " + evidence.label;
   if (desktopIDE) return button(label, "", () => {
@@ -265,8 +339,7 @@ function evidenceControl(evidence) {
     void desktopIDE.reveal(evidence);
   });
   const control = element("a", label);
-  const { pr, pilot } = state.review;
-  control.href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + evidence.path + "#L" + evidence.line;
+  control.href = reviewedGitHubLine(evidence.path, evidence.line);
   control.target = "_blank";
   control.rel = "noopener";
   return control;
@@ -472,7 +545,7 @@ function renderEditor() {
   byId("save").hidden = !state.editing;
   byId("original").hidden = !state.editing;
   byId("edit").hidden = state.editing || playback;
-  byId("edit").disabled = !state.live || !source;
+  byId("edit").disabled = !state.live || !source?.editable;
   const { path, start, end, line, detail } = state.file;
   byId("file").textContent = path + ":" + line;
   byId("explanation").textContent = detail;
@@ -612,7 +685,7 @@ byId("start").addEventListener("click", async () => {
   try {
     connectLive(await request("/api/live", {}));
     status("Live edits are saved in " + state.live.workspace);
-    await openFile(state.file);
+    if (state.file) await openFile(state.file);
   } catch (error) {
     status(error.message);
     byId("start").disabled = false;
@@ -635,7 +708,7 @@ byId("stop").addEventListener("click", async () => {
     byId("stop").hidden = true;
     byId("observed").textContent = "Waiting for an app action.";
     status(workspace ? "Saved edits kept in " + workspace : "Live app stopped.");
-    await openFile(state.file);
+    if (state.file) await openFile(state.file);
   } catch (error) {
     status(error.message);
   } finally {
@@ -664,7 +737,7 @@ window.addEventListener("message", (message) => {
 });
 
 byId("edit").addEventListener("click", () => {
-  if (!state.source) return;
+  if (!state.source?.editable) return;
   state.editing = true;
   byId("follow").checked = false;
   renderEditor();
@@ -707,11 +780,12 @@ function openComment(target) {
   const key = JSON.stringify(target);
   state.comment = { ...target, key };
   byId("comment-title").textContent = target.kind === "line" ? "Inline comment" : "PR conversation comment";
+  const subject = state.review.hasPilot ? "Partial search" : "PR #" + state.review.pilot.number;
   const destination = target.kind === "line"
     ? target.path + " · Line " + target.line
-    : target.frame ? "Partial search · " + target.frame : state.review.pr.title;
+    : target.frame ? subject + " · " + target.frame : state.review.pr.title;
   byId("destination").textContent = destination + " · Posting as @" + state.review.viewer;
-  byId("comment-text").value = drafts.get(key) ?? (target.frame ? "**Partial search · " + target.frame + "**\n\n" : "");
+  byId("comment-text").value = drafts.get(key) ?? (target.frame ? "**" + subject + " · " + target.frame + "**\n\n" : "");
   previewComment(false);
   dialog.showModal();
   byId("comment-text").focus();
@@ -763,19 +837,35 @@ byId("comment").addEventListener("cancel", (event) => {
 });
 
 try {
-  state.review = await request("/api/review");
-  const { pr, pilot, live } = state.review;
+  state.review = await request("/api/review?refresh=1");
+  const { pr, pilot, live, canLaunch, hasPilot, unlisted } = state.review;
   const prLink = byId("pr-link");
   prLink.textContent = pr.title;
   prLink.href = pr.url;
   prLink.hidden = false;
-  byId("behavior").textContent = pilot.behavior;
-  byId("test-link").href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + pilot.test.path + "#L" + pilot.test.line;
-  byId("test-link").hidden = false;
-  byId("overall-comment").disabled = false;
-  byId("start").disabled = false;
-  byId("launch-live").disabled = false;
+  byId("behavior").textContent = [pilot.behavior, pilot.evidenceStatus].filter(Boolean).join(" ");
+  if (pilot.test) {
+    byId("test-link").href = reviewedGitHubLine(pilot.test.path, pilot.test.line);
+    byId("test-link").hidden = false;
+  }
+  byId("other-changes").hidden = !unlisted.length;
+  byId("other-files").replaceChildren(...unlisted.map((path) => element("li", path)));
+  byId("files-link").href = pr.url + "/files";
+  byId("overall-comment").disabled = byId("frame-comment").disabled = pr.state !== "open";
+  byId("follow").closest("label").hidden = !hasPilot;
+  byId("pilot-prompt").hidden = !hasPilot;
+  if (!hasPilot) {
+    byId("architecture").dataset.fileReview = "";
+    byId("architecture").setAttribute("aria-label", "Changed system areas");
+  }
+  byId("live-controls").hidden = !canLaunch;
+  if (!playback) byId("live-app-panel").hidden = !canLaunch;
+  byId("start").disabled = byId("launch-live").disabled = !canLaunch;
   if (live && !playback) connectLive(live);
+  if (!pilot.layers.length) {
+    byId("architecture-title").closest("section").hidden = true;
+    status("Open the GitHub diff to inspect the changes in this PR.");
+  }
   buildNavigation();
   for (const layer of pilot.layers) {
     for (const { functions } of workflowFor(layer)) {
@@ -810,7 +900,7 @@ try {
       byId("source-file").append(option);
     }
   }
-  await renderWorkflow(pilot.layers[0]);
+  if (pilot.layers.length) await renderWorkflow(pilot.layers[0]);
 } catch (error) {
   status(error.message);
 }

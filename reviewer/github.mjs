@@ -29,29 +29,38 @@ export function createGitHub(repository, { run = runCommand } = {}) {
     return { url: result.html_url };
   }
 
+  async function pages(path) {
+    const { stdout } = await run(
+      "gh", ["api", path, "--paginate", "--slurp"],
+      { timeout: 30_000, maxBuffer: 8_000_000 },
+    );
+    return JSON.parse(stdout).flat();
+  }
+
   return {
     async viewer() {
       const user = await request("user");
       return user.login;
     },
+    async list() {
+      const pulls = await pages(root + "/pulls?state=open&per_page=100");
+      return pulls.map(({ number, title }) => ({ number, title }));
+    },
     async read(number) {
       const pr = await request(root + "/pulls/" + number);
       return {
+        number: pr.number,
         title: pr.title,
         body: pr.body ?? "",
         url: pr.html_url,
         state: pr.state,
         head: pr.head.sha,
         base: pr.base.sha,
+        sameRepository: pr.head.repo?.full_name === repository,
       };
     },
-    async files(number) {
-      const { stdout } = await run(
-        "gh",
-        ["api", root + "/pulls/" + number + "/files?per_page=100", "--paginate", "--slurp"],
-        { timeout: 30_000, maxBuffer: 8_000_000 },
-      );
-      return JSON.parse(stdout).flat();
+    files(number) {
+      return pages(root + "/pulls/" + number + "/files?per_page=100");
     },
     postLine(number, { body, head, path, line, side }) {
       return post(root + "/pulls/" + number + "/comments", {
