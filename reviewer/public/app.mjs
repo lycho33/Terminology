@@ -13,7 +13,6 @@ const state = {
   sourceRequest: 0,
 };
 const layerButtons = new Map();
-const frameButtons = new Map();
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -63,65 +62,111 @@ function renderNavigation() {
     if (id === state.layer.id) node.setAttribute("aria-current", "location");
     else node.removeAttribute("aria-current");
   }
-  for (const [id, node] of frameButtons) {
-    if (id === state.stage.id) node.setAttribute("aria-current", "step");
-    else node.removeAttribute("aria-current");
-  }
 }
+
+const screenshots = {
+  type: { height: 214, caption: "The search field contains ‘base’." },
+  submit: { height: 290, caption: "The app shows Searching while it waits for a response." },
+  match: { height: 300, caption: "Graph database appears in the search results." },
+  open: { height: 606, caption: "The selected term opens with its definition." },
+};
 
 function workflowFor(layer) {
   const { layers, steps } = state.review.pilot;
-  const select = steps.find(({ id }) => id === "open");
-  const query = steps.find(({ id }) => id === "match");
+  const [input, submit, query, select] = steps;
+  const step = (source, image, name = source.label, detail = source.note) => ({
+    ...source, image, name, detail,
+  });
   if (layer.id === "frontend") {
-    const details = [
-      "Accept the typed text and trim it when the user submits.",
-      "Store the search text separately from the selected term name.",
-      "Load the matches for the current search.",
-      "Send the search text to the API as a query parameter.",
-    ];
     return [
-      ...layer.files.map((file, index) => ({ ...file, detail: details[index] })),
-      { ...select, name: select.label, detail: select.note },
+      step(input, "type"),
+      step(submit, "submit"),
+      step({ ...select, line: 485 }, "match", "Show matching terms", "Render a card for each matching term."),
+      step(select, "open"),
     ];
   }
   if (layer.id === "api") {
-    const adapter = layers.find(({ id }) => id === "data").files[0];
+    const route = layer.files[0];
+    const [adapter] = layers.find(({ id }) => id === "data").files;
     return [
-      { ...layer.files[0], detail: "Receive the query text in the GET request." },
-      { ...query, name: "Build the term query", detail: "Use a parameter to match part of a term name, ignoring case." },
-      { ...adapter, detail: "Run the Cypher query and read the records." },
-      { ...layer.files[0], line: 77, name: "Return the results", detail: "Send matching term cards to the browser. Report when there are no matches." },
+      step(route, "submit", "Receive the search request", "Read q=base from the GET request."),
+      step(query, "submit", "Build the term query", "Use a parameter to match part of a term name, ignoring case."),
+      step({ ...adapter, line: 15 }, "submit", "Run the graph query", "Pass the Cypher query and its parameters to the Neo4j driver."),
+      step({ ...route, line: 77 }, "match", "Return the results", "Send the matching terms to the browser."),
     ];
   }
+  const adapter = layer.files[0];
   return [
-    { ...layer.files[0], detail: "Accept the query and its parameters from the API." },
-    { ...layer.files[0], line: 15, name: "Read graph records", detail: "Ask Neo4j to execute the query." },
-    { ...layer.files[0], line: 16, name: "Return rows to the API", detail: "Convert graph records to dictionaries." },
+    step({ ...adapter, line: 15 }, "submit", "Read graph records", "Ask Neo4j to run the query with the supplied search text."),
+    step({ ...adapter, line: 16 }, "match", "Return rows to the API", "Convert the matching graph records to dictionaries."),
   ];
 }
 
-function showWorkflow(layer) {
-  const dialog = byId("workflow");
-  byId("workflow-title").textContent = layer.name + " workflow";
-  byId("workflow-detail").textContent = layer.detail;
-  byId("workflow-nodes").replaceChildren(...workflowFor(layer).map((file) => {
-    const node = element("li", "", "workflow-node");
-    if (changed(file.path)) node.dataset.changed = "";
-    const open = button("View source", "workflow-source", () => {
-      dialog.close();
-      state.layer = layer;
-      void openFile(file.path, file.line, file.detail).then(() => {
-        byId("code-title").focus({ preventScroll: true });
-        byId("code-title").scrollIntoView({ block: "nearest" });
-      });
+function renderWorkflow(layer, moveFocus = false) {
+  state.layer = layer;
+  renderNavigation();
+  const heading = byId("workflow-title");
+  heading.textContent = layer.name + " workflow";
+  byId("workflow").hidden = false;
+  const sources = new Map();
+  const frames = workflowFor(layer).map((frame) => {
+    const item = element("li");
+    const card = element("article", "", "story-frame");
+    const header = element("div", "", "section-heading");
+    header.append(element("h3", frame.name), button("Comment on behavior", "frame-action",
+      () => openComment({ kind: "overall", frame: frame.name })));
+
+    const pair = element("div", "", "frame-pair");
+    const evidence = element("figure", "", "frame-evidence");
+    const { height, caption } = screenshots[frame.image];
+    const image = element("img");
+    image.src = "/frames/" + frame.image + ".png";
+    image.alt = caption;
+    image.width = 680;
+    image.height = height;
+    image.loading = "lazy";
+    evidence.append(image, element("figcaption", caption, "hint"));
+
+    const code = element("div", "", "frame-code");
+    if (changed(frame.path)) code.dataset.changed = "";
+    const codeHeader = element("div", "", "section-heading frame-code-header");
+    const open = button("Open in editor", "frame-action", async () => {
+      await openFile(frame.path, frame.line, frame.detail);
+      byId("code-title").focus();
     });
-    open.setAttribute("aria-label", "View source for " + file.name);
-    node.append(element("h3", file.name), element("p", file.detail, "hint"),
-      element("code", file.path.split("/").at(-1) + ":" + file.line), open);
-    return node;
-  }));
-  dialog.showModal();
+    open.setAttribute("aria-label", "Open in editor for " + frame.name);
+    const anchor = element("code", frame.path + ":" + frame.line);
+    codeHeader.append(anchor, open);
+    const excerpt = element("div", "Loading reviewed code…", "frame-excerpt");
+    excerpt.setAttribute("aria-label", "Reviewed code for " + frame.name);
+    code.append(codeHeader, excerpt);
+    if (!sources.has(frame.path)) {
+      sources.set(frame.path, request("/api/source?" + new URLSearchParams({ path: frame.path })));
+    }
+    sources.get(frame.path).then(({ reviewed }) => {
+      const start = Math.max(0, frame.line - 4);
+      excerpt.replaceChildren(...reviewed.split("\n").slice(start, frame.line + 4).map((line, index) =>
+        sourceRow(line, start + index + 1, frame.line)));
+    }).catch((error) => { excerpt.textContent = error.message; });
+
+    pair.append(evidence, code);
+    card.append(header, element("p", frame.detail, "hint frame-description"), pair);
+    item.append(card);
+    return item;
+  });
+  byId("storyboard").replaceChildren(...frames);
+  if (moveFocus) {
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }
+}
+
+function sourceRow(text, line, activeLine) {
+  const row = element("div", "", "source-row");
+  row.dataset.line = String(line);
+  if (line === activeLine) row.dataset.active = "";
+  row.append(element("span", String(line), "line"), element("code", text));
+  return row;
 }
 
 function renderEditor() {
@@ -147,10 +192,7 @@ function renderEditor() {
   const allowed = new Set(source.lines.filter(({ side }) => side === "RIGHT").map(({ line }) => line));
   const rows = source.reviewed.split("\n").map((text, index) => {
     const line = index + 1;
-    const row = element("div", "", "source-row");
-    row.dataset.line = String(line);
-    if (line === state.file.line) row.dataset.active = "";
-    row.append(element("span", String(line), "line"), element("code", text));
+    const row = sourceRow(text, line, state.file.line);
     if (allowed.has(line)) {
       const comment = button("+", "note", () => openComment({ kind: "line", path: source.path, line, side: "RIGHT" }));
       comment.setAttribute("aria-label", "Comment on line " + line);
@@ -169,7 +211,6 @@ async function openFile(path, line, note) {
   state.file = { path, line, note };
   state.source = null;
   state.editing = false;
-  renderNavigation();
   renderEditor();
   try {
     const result = await request("/api/source?" + new URLSearchParams({ path }));
@@ -184,16 +225,14 @@ async function openFile(path, line, note) {
 
 function showStep(step) {
   state.stage = step;
-  state.layer = state.review.pilot.layers.find((layer) => layer.id === step.layer);
   byId("observed").textContent = state.observations.get(step.id) ?? "Waiting for this action in the live app.";
   return openFile(step.path, step.line);
 }
 
 function buildNavigation() {
-  const { pilot } = state.review;
-  for (const layer of pilot.layers) {
-    const node = button("", "layer", () => showWorkflow(layer));
-    node.setAttribute("aria-haspopup", "dialog");
+  for (const layer of state.review.pilot.layers) {
+    const node = button("", "layer", () => renderWorkflow(layer, true));
+    node.setAttribute("aria-controls", "workflow");
     node.setAttribute("aria-label", "Open " + layer.name + " workflow");
     const count = layer.files.filter(({ path }) => changed(path)).length;
     if (count) node.dataset.changed = "";
@@ -207,16 +246,7 @@ function buildNavigation() {
     li.append(node);
     byId("architecture").append(li);
   }
-  for (const step of pilot.steps) {
-    const node = button(step.label, "frame", () => void showStep(step));
-    frameButtons.set(step.id, node);
-    const li = element("li");
-    li.append(node);
-    byId("storyboard").append(li);
-  }
 }
-
-byId("close-workflow").addEventListener("click", () => byId("workflow").close());
 
 const canvas = byId("architecture-canvas");
 let zoom = 100;
@@ -377,7 +407,6 @@ function previewComment(show) {
 }
 
 byId("overall-comment").addEventListener("click", () => openComment({ kind: "overall" }));
-byId("behavior-comment").addEventListener("click", () => openComment({ kind: "overall", frame: state.stage.label }));
 byId("close-comment").addEventListener("click", () => byId("comment").close());
 byId("comment-text").addEventListener("input", () => drafts.set(state.comment.key, byId("comment-text").value));
 byId("comment-form").addEventListener("submit", (event) => {
@@ -423,10 +452,10 @@ try {
   byId("test-link").href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + pilot.test.path + "#L" + pilot.test.line;
   byId("test-link").hidden = false;
   byId("overall-comment").disabled = false;
-  byId("behavior-comment").disabled = false;
   byId("start").disabled = false;
   if (live) connectLive(live);
   buildNavigation();
+  renderWorkflow(pilot.layers[0]);
   await showStep(pilot.steps[0]);
 } catch (error) {
   status(error.message);

@@ -47,24 +47,40 @@ try {
   page.on("pageerror", (error) => browserErrors.push(error.message));
   await page.goto(url);
 
-  const frontendNode = page.getByRole("button", { name: "Open Frontend workflow" });
-  await frontendNode.click();
-  const frontendWorkflow = page.getByRole("dialog", { name: "Frontend workflow" });
-  await frontendWorkflow.getByRole("heading", { name: "Search form and result cards" }).waitFor();
-  await frontendWorkflow.getByRole("heading", { name: "Open a term" }).waitFor();
-  await page.keyboard.press("Escape");
-  await frontendWorkflow.waitFor({ state: "hidden" });
-  assert.equal(await frontendNode.evaluate((node) => node === document.activeElement), true);
+  const boardNode = (layer) => page.getByRole("button", { name: "Open " + layer + " workflow" });
+  const workflow = (layer) => page.getByRole("region", { name: layer + " workflow" });
+  const openSource = async (layer, frame) => {
+    await boardNode(layer).click();
+    await workflow(layer).getByRole("button", { name: "Open in editor for " + frame }).click();
+  };
 
-  await page.getByRole("button", { name: "Open API workflow" }).click();
-  const apiWorkflow = page.getByRole("dialog", { name: "API workflow" });
+  const frontendWorkflow = workflow("Frontend");
+  await frontendWorkflow.getByRole("heading", { name: "Type a fragment" }).waitFor();
+  await frontendWorkflow.getByRole("heading", { name: "Open a term" }).waitFor();
+  const firstFrame = frontendWorkflow.getByRole("article").first();
+  await firstFrame.locator(".frame-excerpt [data-active] code").filter({ hasText: "handleChange" }).waitFor();
+  const image = firstFrame.locator("img");
+  await image.scrollIntoViewIfNeeded();
+  assert.equal(await image.evaluate((node) => node.decode().then(() => node.naturalWidth)), 680);
+  assert.ok((await image.boundingBox()).x < (await firstFrame.locator(".frame-code").boundingBox()).x);
+  const workflowFollowsWorkbench = await frontendWorkflow.evaluate((node) =>
+    Boolean(document.querySelector(".workbench").compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.ok(workflowFollowsWorkbench);
+
+  await boardNode("API").click();
+  const apiWorkflow = workflow("API");
   await apiWorkflow.getByRole("heading", { name: "Build the term query" }).waitFor();
+  await frontendWorkflow.waitFor({ state: "hidden" });
+  const apiExcerpt = apiWorkflow.locator('.frame-excerpt [data-active][data-line="70"] code');
+  await apiExcerpt.filter({ hasText: "CONTAINS" }).waitFor();
+  assert.equal(await boardNode("API").getAttribute("aria-current"), "location");
+  assert.equal(await apiWorkflow.getByRole("heading", { name: "API workflow" }).evaluate(
+    (node) => node === document.activeElement), true);
   if (process.env.REVIEWER_ARCHITECTURE_SCREENSHOT) {
-    await page.screenshot({ path: process.env.REVIEWER_ARCHITECTURE_SCREENSHOT });
+    await apiWorkflow.screenshot({ path: process.env.REVIEWER_ARCHITECTURE_SCREENSHOT });
   }
-  await apiWorkflow.getByRole("button", { name: "View source for Build the term query" }).click();
-  await apiWorkflow.waitFor({ state: "hidden" });
-  await page.locator('.source-row[data-active][data-line="70"]').waitFor();
+  await apiWorkflow.getByRole("button", { name: "Open in editor for Build the term query" }).click();
+  await page.locator('#code .source-row[data-active][data-line="70"]').waitFor();
   assert.equal(await page.locator("#file").textContent(), "api/main.py");
 
   const canvas = page.locator("#architecture-canvas");
@@ -80,12 +96,15 @@ try {
   assert.equal(await canvas.evaluate((node) => node.scrollLeft), 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Open Neo4j workflow" }).click();
-  const databaseWorkflow = page.getByRole("dialog", { name: "Neo4j workflow" });
-  await databaseWorkflow.getByRole("heading", { name: "Read graph records" }).waitFor();
+  await boardNode("Neo4j").click();
+  const databaseWorkflow = workflow("Neo4j");
+  const graphFrame = databaseWorkflow.getByRole("article").first();
+  await graphFrame.locator(".frame-excerpt code").filter({ hasText: "driver.execute_query" }).waitFor();
+  const graphImage = await graphFrame.locator("img").boundingBox();
+  assert.ok(graphImage.y + graphImage.height < (await graphFrame.locator(".frame-code").boundingBox()).y);
   assert.ok(await databaseWorkflow.evaluate((node) => node.scrollWidth <= node.clientWidth));
-  await databaseWorkflow.getByRole("button", { name: "Back to architecture" }).click();
-  await databaseWorkflow.waitFor({ state: "hidden" });
+  await databaseWorkflow.getByRole("link", { name: "Back to architecture" }).click();
+  assert.equal(await page.evaluate(() => location.hash), "#architecture-title");
   await page.setViewportSize({ width: 1440, height: 1080 });
   await page.getByRole("heading", { name: "Architecture", exact: true }).scrollIntoViewIfNeeded();
   if (process.env.REVIEWER_BOARD_SCREENSHOT) {
@@ -110,8 +129,9 @@ try {
   await page.locator("#observed").filter({ hasText: "Graph database" }).waitFor();
   await app.getByRole("button", { name: "Graph database", exact: true }).click();
   await app.getByText("Stores data as nodes and relationships.", { exact: true }).waitFor();
+  assert.equal(await boardNode("Neo4j").getAttribute("aria-current"), "location");
 
-  await page.getByRole("button", { name: "Read matches", exact: true }).click();
+  await openSource("API", "Build the term query");
   await page.getByRole("button", { name: "Edit live file" }).click();
   const editor = page.getByRole("textbox", { name: "Live source file" });
   const contents = await editor.inputValue();
@@ -144,7 +164,7 @@ try {
   if (process.env.REVIEWER_SCREENSHOT) await page.screenshot({ path: process.env.REVIEWER_SCREENSHOT, fullPage: true });
 
   const frontend = join(config.live.workspace, "frontend/src/terms/Term.tsx");
-  await page.getByRole("button", { name: "Type a fragment", exact: true }).click();
+  await openSource("Frontend", "Type a fragment");
   await page.getByRole("button", { name: "Edit live file" }).click();
   const frontSource = await editor.inputValue();
   originals.set(frontend, frontSource);
@@ -157,7 +177,7 @@ try {
   await app.getByRole("button", { name: "Search", exact: true }).click();
   await app.getByRole("status").filter({ hasText: "No matching terms for" }).waitFor();
 
-  await page.getByRole("button", { name: "Read matches", exact: true }).click();
+  await openSource("API", "Build the term query");
   await page.getByRole("button", { name: "Comment on line 70", exact: true }).click();
   await page.getByRole("textbox", { name: "Comment", exact: true }).fill("Check the substring rule.");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
@@ -169,7 +189,10 @@ try {
     path: "api/main.py", line: 70, side: "RIGHT",
   });
 
-  await page.getByRole("button", { name: "Comment on behavior" }).click();
+  const queryFrame = apiWorkflow.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Build the term query" }),
+  });
+  await queryFrame.getByRole("button", { name: "Comment on behavior" }).click();
   await page.getByRole("textbox", { name: "Comment", exact: true }).fill("The search shows a matching card.");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await page.getByRole("button", { name: "Send to GitHub" }).click();
@@ -193,7 +216,7 @@ try {
   assert.equal(preserved, config.live.workspace);
   assert.match(await readFile(changedFile, "utf8"), /STARTS WITH/);
   await assert.rejects(page.request.get(config.live.origin + "/"));
-  console.log("Architecture drill-downs, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
+  console.log("Layer storyboards, board zoom and pan, live edits, both comment paths, and worktree retention passed. GitHub writes were simulated.");
 } finally {
   if (!preserved) {
     for (const [file, source] of originals) await writeFile(file, source);

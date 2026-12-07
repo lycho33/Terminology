@@ -29,12 +29,12 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 ## Walk through one change
 
 1. Pan or zoom the architecture board. Select **Frontend**, **API**, or **Neo4j**
-   to open its workflow. Use **View source** to jump to a component, or
-   **Back to architecture** to choose another layer. Follow the storyboard or
-   use the live app. Search for `base` and open
-   **Graph database**. The input and HTTP evidence come from the live app.
-   The source explanations describe the reviewed code.
-2. Select **Read matches**. Choose **Edit live file** and change `CONTAINS` to
+   to show its storyboard below the live app. Each step pairs a screenshot
+   taken from the reviewed revision with the relevant code. Use **Open in editor**
+   to jump to the file and line. Use **Back to architecture** to choose another layer.
+   In the live app, search for `base` and open **Graph database**.
+2. In the **API** storyboard, use **Open in editor** on **Build the term query**.
+   Choose **Edit live file** and change `CONTAINS` to
    `STARTS WITH` on the search query. Save, allow the API to reload, and search
    for `base` again. It should return no matches. A search for `graph` should
    still find **Graph database**.

@@ -21,8 +21,8 @@
   <main>
     <section class="architecture" aria-labelledby="architecture-title">
       <div class="section-heading">
-        <h2 id="architecture-title">Architecture</h2>
-        <p class="hint">Changed in PR <span class="sample-changed"></span> Active step <span class="sample-active"></span></p>
+        <h2 id="architecture-title" tabindex="-1">Architecture</h2>
+        <p class="hint">Changed in PR <span class="sample-changed"></span> Selected workflow <span class="sample-active"></span></p>
       </div>
       <div id="architecture-canvas" class="architecture-canvas" aria-label="Architecture canvas">
         <ol id="architecture" class="layers" aria-label="System workflow"></ol>
@@ -32,17 +32,6 @@
         <button id="reset-zoom" type="button" aria-label="Reset board zoom">100%</button>
         <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
       </div>
-    </section>
-
-    <section class="story" aria-labelledby="story-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="story-title">Partial search</h2>
-          <p id="behavior" class="hint"></p>
-        </div>
-        <button id="behavior-comment" disabled>Comment on behavior</button>
-      </div>
-      <ol id="storyboard" class="storyboard" aria-label="Walkthrough frames"></ol>
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -79,22 +68,22 @@
         <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
       </section>
     </div>
+    <section id="workflow" class="story" aria-labelledby="workflow-title" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="workflow-title" tabindex="-1"></h2>
+          <p id="behavior" class="hint"></p>
+        </div>
+        <a href="#architecture-title">Back to architecture</a>
+      </div>
+      <p class="hint storyboard-caption">Screenshots and code from the reviewed PR revision.</p>
+      <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+    </section>
     <footer>
       <a id="test-link" target="_blank" rel="noopener" hidden>Open browser test</a>
       <button id="overall-comment" disabled>Comment on PR</button>
     </footer>
   </main>
-
-  <dialog id="workflow" class="workflow-dialog" aria-labelledby="workflow-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="workflow-title"></h2>
-        <p id="workflow-detail" class="hint"></p>
-      </div>
-      <button id="close-workflow" type="button" autofocus>Back to architecture</button>
-    </div>
-    <ol id="workflow-nodes" class="workflow-nodes" aria-label="Component workflow"></ol>
-  </dialog>
 
   <dialog id="comment">
     <form id="comment-form">

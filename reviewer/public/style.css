@@ -110,14 +110,27 @@ main { display: grid; gap: 1rem; padding-top: 0; }
 .layer-title { font-weight: 680; font-size: 1.08rem; }
 .layer-detail { font-size: .88rem; color: var(--muted); }
 .layer-state { color: var(--accent); font-size: .82rem; }
-.layer[data-changed], .workflow-node[data-changed] { background: var(--changed); }
-.layer[aria-current="location"], .frame[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.layer[data-changed] { background: var(--changed); }
+.layer[aria-current="location"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .board-tools { display: flex; gap: .35rem; justify-content: flex-end; margin-top: .55rem; }
 .board-tools button { min-width: 2.4rem; }
-.storyboard { list-style: none; padding: 0; margin-top: .75rem; display: grid; gap: .5rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.storyboard li { min-width: 0; }
-.frame { width: 100%; height: 100%; text-align: left; }
-.frame[aria-current="step"] { background: var(--active); }
+#workflow-title { scroll-margin-top: 1rem; }
+.storyboard-caption { margin-top: .6rem; }
+.storyboard { list-style: none; padding: 0; margin-top: .75rem; display: grid; gap: .8rem; }
+.story-frame { padding: .8rem; border: 1px solid var(--line); border-radius: 8px; }
+.story-frame h3 { font-size: 1rem; }
+.frame-description { margin: .2rem 0 .65rem; }
+.frame-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .8rem; }
+.frame-evidence { margin: 0; }
+.frame-evidence img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.frame-evidence figcaption { margin-top: .35rem; }
+.frame-code { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--board); overflow: hidden; }
+.frame-code-header { padding: .4rem .55rem; border-bottom: 1px solid var(--line); }
+.frame-code-header code { overflow-wrap: anywhere; font-size: .8rem; }
+.frame-code[data-changed] .frame-code-header { background: var(--changed); }
+.frame-excerpt { padding-block: .25rem; }
+.frame-excerpt .source-row { grid-template-columns: 2.6rem minmax(0, 1fr); min-height: 1.45rem; }
+.frame-action { padding: .3rem .5rem; font-size: .85rem; }
 .status:empty { display: none; }
 .workbench { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; min-width: 0; }
 .launch-prompt { display: grid; justify-content: center; align-content: center; gap: .65rem; min-height: 420px; color: var(--muted); text-align: center; }
@@ -141,28 +154,6 @@ dialog { width: min(36rem, calc(100% - 2rem)); border: 1px solid var(--line); bo
 dialog::backdrop { background: rgb(12 25 35 / 46%); }
 dialog form { display: grid; gap: .65rem; }
 dialog textarea { width: 100%; resize: vertical; }
-.workflow-dialog { width: min(48rem, calc(100% - 2rem)); padding: 1rem; }
-.workflow-nodes { display: grid; list-style: none; padding: 0; gap: 1.45rem; margin-top: .9rem; }
-.workflow-node {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: .75rem;
-  row-gap: .2rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: .65rem .8rem;
-}
-.workflow-node h3, .workflow-node p, .workflow-node code { grid-column: 1; }
-.workflow-node code { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
-.workflow-source { grid-column: 2; grid-row: 1 / 4; align-self: center; }
-.workflow-node:not(:last-child)::after {
-  content: "↓";
-  position: absolute;
-  top: 100%;
-  left: calc(50% - .4rem);
-  color: var(--muted);
-}
 #comment-preview { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--board); border: 1px solid var(--line); padding: .65rem; }
 #comment-error:empty { display: none; }
 
@@ -170,14 +161,15 @@ dialog textarea { width: 100%; resize: vertical; }
   .workbench { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 740px) {
+  .frame-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 540px) {
-  .storyboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .layers { --connection-width: 1.6rem; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .layer { min-height: 0; }
   .layers li:not(:last-child)::after { left: 50%; top: 100%; width: 2px; height: var(--connection-width); }
   .layers li:not(:last-child)::before { left: calc(50% - .16rem); top: calc(100% + var(--connection-width) - .65rem); transform: rotate(135deg); }
-  .workflow-node { grid-template-columns: minmax(0, 1fr); row-gap: .35rem; }
-  .workflow-source { grid-column: 1; grid-row: auto; justify-self: start; }
   .page-header { align-items: flex-start; }
   iframe { height: 350px; }
 }

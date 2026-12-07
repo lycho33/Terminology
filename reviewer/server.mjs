@@ -14,9 +14,10 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(here, "..");
 const sources = new Set(pilot.layers.flatMap(({ files }) => files.map(({ path }) => path)));
 const assets = new Map([
-  ["/", ["index.html", "text/html"]],
-  ["/app.mjs", ["app.mjs", "text/javascript"]],
-  ["/style.css", ["style.css", "text/css"]],
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
+  ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
 ]);
 
 function problem(status, message) {
@@ -105,7 +106,7 @@ export async function createReviewer({
       }
       if (request.method === "GET" && assets.has(path)) {
         const [file, type] = assets.get(path);
-        response.writeHead(200, { "content-type": type + "; charset=utf-8" });
+        response.writeHead(200, { "content-type": type });
         response.end(await readFile(join(here, "public", file)));
         return;
       }
