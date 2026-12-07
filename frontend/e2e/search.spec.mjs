@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { API, savedTerm, newName, lookup, control, holdWrite } from "./support/helpers.mjs";
+import { API, savedTerm, readTerm, newName, lookup, control, holdWrite } from "./support/helpers.mjs";
 
 const searchInput = (page) => page.getByRole("textbox", { name: "Search Term", exact: true });
 const searchRoute = (url) => url.origin === API && url.pathname === "/terms/" && url.searchParams.has("q");
@@ -8,10 +8,15 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("real-stack: partial search trims input, ignores case, and selects a matching term", async ({ page, request }) => {
+test("real-stack: partial search matches prefixes and interior text, trims input, and ignores case", async ({ page, request }) => {
   const fragment = newName("CAFÉ & ?# / graph");
-  const first = await savedTerm(request, `${fragment} first`, { definition: "First result details" });
-  const second = await savedTerm(request, `${fragment} second`);
+  const first = await savedTerm(request, `interior ${fragment} first`, { definition: "First result details" });
+  const prefixName = `${fragment} second`;
+  const created = await request.post(`${API}/terms/`, { data: { name: prefixName } });
+  expect(created.status()).toBe(201);
+  const second = await readTerm(request, prefixName);
+  expect(first.name.toLowerCase().indexOf(fragment.toLowerCase())).toBeGreaterThan(0);
+  expect(second.name.toLowerCase().indexOf(fragment.toLowerCase())).toBe(0);
   const input = `  ${fragment.toUpperCase()}  `;
   const responsePromise = page.waitForResponse((response) => searchRoute(new URL(response.url())));
   await lookup(page, input);
@@ -28,7 +33,7 @@ test("real-stack: partial search trims input, ignores case, and selects a matchi
   await expect(page.getByLabel("Matching terms")).toHaveCount(0);
 });
 
-test("real-stack: blank search has an accessible message and accepts a correction", async ({ page, request }) => {
+test("real-stack: blank search shows validation, accepts a correction, and preserves existing results", async ({ page, request }) => {
   const term = await savedTerm(request, "blank correction");
   const calls = [];
   page.on("request", (req) => { if (searchRoute(new URL(req.url()))) calls.push(req.url()); });
@@ -43,10 +48,16 @@ test("real-stack: blank search has an accessible message and accepts a correctio
   await expect(searchInput(page)).not.toHaveAttribute("aria-describedby");
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(calls).toHaveLength(1);
+
+  await lookup(page, "   ");
+  await expect(page.getByRole("alert")).toHaveText("Enter a term to search.");
+  await expect(page.getByRole("button", { name: term.name, exact: true })).toBeVisible();
+  expect(calls).toHaveLength(1);
 });
 
-test("real-stack delayed request: pending search prevents duplicate submission", async ({ page, request }) => {
+test("real-stack delayed request: pending search prevents duplicate submission and preserves a query edit", async ({ page, request }) => {
   const term = await savedTerm(request, "pending search");
+  const next = await savedTerm(request, "edited pending search");
   const hold = await holdWrite(page, "GET");
   try {
     await lookup(page, term.name);
@@ -55,11 +66,31 @@ test("real-stack delayed request: pending search prevents duplicate submission",
     await expect(page.getByRole("status")).toHaveText("Searching...");
     await searchInput(page).press("Enter");
     expect(hold.count()).toBe(1);
+    await searchInput(page).fill(next.name);
+    await searchInput(page).press("Enter");
+    expect(hold.count()).toBe(1);
   } finally {
     hold.release();
   }
   await expect(page.getByRole("button", { name: term.name, exact: true })).toBeVisible();
+  await expect(searchInput(page)).toHaveValue(next.name);
   expect(hold.count()).toBe(1);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("button", { name: next.name, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: term.name, exact: true })).toHaveCount(0);
+  expect(hold.count()).toBe(2);
+});
+
+test("real-stack: a present blank API query returns stored terms", async ({ request }) => {
+  const first = await savedTerm(request, "blank query first");
+  const second = await savedTerm(request, "blank query second");
+  for (const q of ["", "   "]) {
+    const response = await request.get(`${API}/terms/`, { params: { q } });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).map(({ id }) => id)).toEqual(
+      expect.arrayContaining([first.id, second.id]),
+    );
+  }
 });
 
 for (const [label, status, body, message] of [
@@ -87,6 +118,10 @@ for (const [label, status, body, message] of [
     await lookup(page, term.name);
     await expect.poll(() => calls).toBe(2);
     await expect(page.getByRole("alert")).toContainText(message);
+    await page.getByRole("button", { name: "Retry search", exact: true }).click();
+    await expect.poll(() => calls).toBe(3);
+    await expect(page.getByRole("alert")).toContainText(message);
+    await expect(searchInput(page)).toHaveValue(term.name);
     await page.unrouteAll({ behavior: "wait" });
     await page.getByRole("button", { name: "Retry search", exact: true }).click();
     await expect(page.getByRole("button", { name: term.name, exact: true })).toBeVisible();

@@ -97,7 +97,7 @@ test("real-stack: duplicate creation is rejected without overwriting data", asyn
   expect(await readTerm(request, term.name)).toEqual(term);
 });
 
-test("real-stack: rename and edit preserve the ID; clear optional text", async ({
+test("real-stack: rename refreshes search results and preserves the ID; clear optional text", async ({
   page,
   request,
 }) => {
@@ -123,6 +123,15 @@ test("real-stack: rename and edit preserve the ID; clear optional text", async (
     diagram: "New",
   });
   expect((await request.get(termUrl(term.name))).status()).toBe(404);
+  const previousSearchUrl = new URL("/terms/", API);
+  previousSearchUrl.searchParams.set("q", term.name);
+  const repeatedSearch = page.waitForResponse(previousSearchUrl.href);
+  await lookup(page, term.name);
+  const response = await repeatedSearch;
+  expect(response.status()).toBe(404);
+  expect((await response.json()).errors[0].code).toBe("TERM_NOT_FOUND");
+  await expect(page.getByRole("status")).toHaveText(`No terms match “${term.name}”. Try a different search.`);
+  await expect(page.getByRole("button", { name: term.name, exact: true })).toHaveCount(0);
   await openEdit(page, { ...term, name });
   await page.getByRole("textbox", { name: "Definition", exact: true }).fill("");
   await page.getByRole("textbox", { name: "Diagram", exact: true }).fill("");
