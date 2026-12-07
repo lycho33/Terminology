@@ -18,6 +18,9 @@ left and see its related code on the right. Use **Replay step** to play it again
 The clips come from the reviewed PR running in an isolated test worktree. Steps
 that run on the server share the relevant browser clip. The desktop reviewer
 plays the recordings without starting the app or its database.
+Resize the window to fit your screen. The video and editor stack when there is
+too little room for two columns. References move above the editor when the
+code pane gets narrow.
 
 The **Code workspace** uses Monaco, the editor engine used by VS Code. It opens
 full, read-only source files from the reviewed commit. **Open file** (Cmd/Ctrl+P)

@@ -150,13 +150,48 @@ try {
   assert.equal(await pathLabel.textContent(), "frontend/src/hooks.tsx");
   await page.keyboard.press("Shift+F12");
   await searchCall.waitFor();
+  const selectedClip = await clip.getAttribute("src");
+  for (const [width, height, stackedWorkspace, stackedReferences] of [
+    [1300, 860, false, false], [1010, 740, false, true], [460, 520, true, true], [1300, 860, false, false],
+  ]) {
+    await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size), [width, height]);
+    await page.waitForFunction((expected) => innerWidth === expected, width);
+    await page.waitForFunction(() => {
+      const host = document.querySelector("#ide-editor");
+      return Math.abs(host.clientWidth - host.querySelector(".monaco-editor").offsetWidth) <= 2;
+    });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+    const [video, workspace, refs, editor] = await Promise.all([
+      page.locator("#clip-panel").boundingBox(), pane.boundingBox(),
+      page.locator("#ide-reference-panel").boundingBox(), code.boundingBox(),
+    ]);
+    assert.equal(Math.abs(video.x - workspace.x) < 2, stackedWorkspace);
+    assert.equal(Math.abs(refs.x - editor.x) < 2, stackedReferences);
+    assert.equal(await clip.getAttribute("src"), selectedClip);
+    assert.equal(await pathLabel.textContent(), "frontend/src/hooks.tsx");
+    assert.match(await cursor.textContent(), /Ln 34,/);
+    assert.ok(await searchCall.isVisible());
+    if (stackedWorkspace) {
+      const [front, api] = await Promise.all([
+        page.getByRole("button", { name: "Open Frontend workflow" }).boundingBox(),
+        page.getByRole("button", { name: "Open API workflow" }).boundingBox(),
+      ]);
+      assert.ok(api.y > front.y + front.height);
+      await pane.getByRole("button", { name: "Open file", exact: true }).click();
+      const picker = await page.getByRole("dialog", { name: "Open a reviewed file" }).boundingBox();
+      assert.ok(picker.x >= 0 && picker.x + picker.width <= width + 1);
+      assert.ok(picker.y >= 0 && picker.y + picker.height <= height + 1);
+      await page.getByRole("dialog", { name: "Open a reviewed file" }).getByRole("button", { name: "Close", exact: true }).click();
+    }
+  }
   if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
     await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
   }
+  await searchCall.focus();
   await page.keyboard.press("Escape");
   await referenceList.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
-  console.log("Electron passed clip playback, file and symbol navigation, TypeScript and Python references, Vim jumps and history, and inline comment targeting.");
+  console.log("Electron passed window resizing, clip playback, file and symbol navigation, TypeScript and Python references, Vim jumps and history, and inline comment targeting.");
 } finally {
   await app?.close();
   await rm(profile, { recursive: true, force: true });
