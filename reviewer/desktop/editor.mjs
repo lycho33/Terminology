@@ -313,8 +313,7 @@ export function createWorkspace({ paths, read, comment, functions }) {
 
   const vimApi = VimMode.Vim;
   for (const [keys, name, run] of [
-    ["gd", "reviewDefinition", () => editorAction("editor.action.revealDefinition")],
-    ["gr", "reviewReferences", () => { void references.show(); }],
+    ["gd", "reviewReferences", () => { void references.show(); }],
     ["]r", "reviewNextReference", () => references.jump(1)],
     ["[r", "reviewPreviousReference", () => references.jump(-1)],
     ["]m", "reviewNextFunction", () => jumpFunction(1)],
@@ -325,6 +324,7 @@ export function createWorkspace({ paths, read, comment, functions }) {
     vimApi.defineAction(name, run);
     vimApi.mapCommand(keys, "action", name, {}, { context: "normal" });
   }
+  vimApi.mapCommand("gr", "action", "reviewReferences", {}, { context: "normal" });
   function enableVim(enabled) {
     vim?.dispose();
     byId("ide-vim").setAttribute("aria-pressed", String(enabled));

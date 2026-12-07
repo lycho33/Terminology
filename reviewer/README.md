@@ -25,11 +25,11 @@ filters the frontend, API, and browser test source files. Open files stay in tab
 Use **Find** to search the current file, **Symbols** to jump to its declarations,
 or **F12** to go to the definition under the cursor. TypeScript and JavaScript
 use Monaco's language service. Python links resolve declarations in the reviewed
-files. The **Vim** toggle adds **gd** for definitions, **]m** and **[m** for
+files. The **Vim** toggle adds **]m** and **[m** for
 walkthrough functions, and **Ctrl+O** and **Ctrl+I** for jump history.
 
 Select a function or put the cursor on its name, then choose **References**,
-press **Shift+F12**, or type **gr** in Vim mode. Type **j** or **k** in the list
+press **Shift+F12**, or type **gd** in Vim mode. Type **j** or **k** in the list
 and press **Enter** to open a result. In the code editor, **]r** and **[r** jump
 to the next and previous result. TypeScript and JavaScript references use the
 language service. Python results list call sites that match the function name.

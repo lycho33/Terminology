@@ -141,7 +141,7 @@ try {
   await page.keyboard.press("F12");
   await pathLabel.filter({ hasText: "frontend/src/actions.tsx" }).waitFor();
   await page.keyboard.press("g");
-  await page.keyboard.press("r");
+  await page.keyboard.press("d");
   const searchCall = referenceList.getByRole("button", { name: /hooks\.tsx:34.*searchTerms/ });
   await searchCall.waitFor();
   await referenceList.getByRole("button", { name: /actions\.tsx:11.*Declaration/ }).waitFor();
