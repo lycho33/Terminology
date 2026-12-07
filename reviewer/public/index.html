@@ -45,7 +45,10 @@
       </div>
       <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
       <section id="edge-cases" class="edge-cases" aria-labelledby="edge-title" hidden>
-        <h3 id="edge-title">Edge cases and errors</h3>
+        <div class="section-heading">
+          <h3 id="edge-title">Edge cases and errors</h3>
+          <p id="gap-summary" class="hint" hidden></p>
+        </div>
         <ul id="edge-list" class="storyboard" aria-label="Edge cases and errors"></ul>
       </section>
 
@@ -62,6 +65,10 @@
           <pre id="case-observation" class="case-observation" aria-label="Observed API response" hidden></pre>
           <p id="clip-origin" class="hint">Recorded from the reviewed PR with a temporary test database.</p>
           <p id="clip-error" class="hint" role="status" hidden></p>
+          <section id="case-gaps" class="case-gaps" aria-labelledby="case-gap-title" hidden>
+            <h4 id="case-gap-title">Test coverage gaps</h4>
+            <ul id="case-gap-list"></ul>
+          </section>
           <section id="case-evidence" class="case-evidence" aria-labelledby="case-evidence-title" hidden>
             <h4 id="case-evidence-title">What the tests check</h4>
             <ul id="case-tests"></ul>

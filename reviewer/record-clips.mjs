@@ -15,6 +15,11 @@ const { chromium } = require("playwright");
 const output = new URL("./public/clips/", import.meta.url);
 const viewport = { width: 820, height: 690 };
 const edgesOnly = process.argv.includes("--edges");
+const requestedCase = process.argv.find((argument) => argument.startsWith("--case="))?.slice("--case=".length);
+const steps = requestedCase
+  ? pilot.edgeCases.filter(({ id, clip }) => id === requestedCase && clip)
+  : [...(edgesOnly ? [] : pilot.steps), ...pilot.edgeCases.filter(({ clip }) => clip)];
+if (!steps.length) throw new Error("Choose an edge case that has a recording.");
 const isSearch = (url) => new URL(url).pathname === "/__review_api/terms/" && new URL(url).searchParams.has("q");
 await mkdir(output, { recursive: true });
 
@@ -26,7 +31,6 @@ let browser, recordings;
 try {
   recordings = await mkdtemp(join(tmpdir(), "terminology-clips-"));
   browser = await chromium.launch();
-  const steps = [...(edgesOnly ? [] : pilot.steps), ...pilot.edgeCases.filter(({ clip }) => clip)];
   for (const step of steps) {
     const context = await browser.newContext({
       colorScheme: "light", reducedMotion: "reduce", viewport,
@@ -149,6 +153,23 @@ async function recordEdge(id, page, input, submit, match) {
     await page.getByRole("status").filter({ hasText: "No terms match" }).waitFor();
     assert.equal(await alert.count(), 0);
     assert.equal(await input.inputValue(), "no matching reviewer term");
+    return;
+  }
+  if (id === "repeat-after-rename") {
+    await search("base");
+    await match.click();
+    await page.getByRole("button", { name: "Edit Graph database", exact: true }).click();
+    await page.getByRole("textbox", { name: "Term name", exact: true }).fill("Graph catalog");
+    await delay(550);
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await page.getByRole("heading", { name: "Graph catalog", exact: true }).waitFor();
+    const response = page.waitForResponse((entry) => isSearch(entry.url()) && new URL(entry.url()).searchParams.get("q") === "base");
+    await search("base");
+    const result = await response;
+    assert.equal(result.status(), 404);
+    assert.equal((await result.json()).errors[0].code, "TERM_NOT_FOUND");
+    await page.getByRole("status").filter({ hasText: "No terms match" }).waitFor();
+    assert.equal(await match.count(), 0);
     return;
   }
 

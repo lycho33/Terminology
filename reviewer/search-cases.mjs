@@ -1,6 +1,8 @@
 const terms = "frontend/src/terms/Term.tsx";
 const actions = "frontend/src/actions.tsx";
 const searchSpec = "frontend/e2e/search.spec.mjs";
+const crudSpec = "frontend/e2e/crud.spec.mjs";
+const failureSpec = "frontend/e2e/failures.spec.mjs";
 const apiSpec = "tests/test_api.py";
 
 const scope = (name, path, start, end, line, detail) => ({ name, path, start, end, line, detail });
@@ -10,6 +12,7 @@ const request = (line, detail) => scope("searchTerms", actions, 11, 46, line, de
 const route = (line, detail) => scope("search_terms", "api/main.py", 64, 77, line, detail);
 const retry = scope("TermProvider", "frontend/src/provider.tsx", 12, 81, 69, "Retry reruns the same search query.");
 const evidence = (label, path, line, assertion) => ({ label, path, line, assertion });
+const gap = (title, missing, observed, label, path, line) => ({ title, missing, observed, label, path, line });
 
 export const searchCases = [
   {
@@ -28,6 +31,10 @@ export const searchCases = [
       evidence("browser test", searchSpec, 20, "Checks the trimmed query, two matching IDs, the original field value, and the selected term's details."),
       evidence("API contract test", apiSpec, 65, "Checks the response list and the bound parameter with a stubbed driver."),
     ],
+    gaps: [gap("Match inside a name",
+      "The browser fixture puts the query at the start of both term names. A match inside a name has no assertion in that test.",
+      "Reviewer check: base found Graph database in the test database.",
+      "matching browser test", searchSpec, 13)],
   },
   {
     id: "blank-search",
@@ -43,6 +50,10 @@ export const searchCases = [
     evidence: [
       evidence("browser test", searchSpec, 39, "Checks the accessible message, zero requests for spaces, and a successful search after correction."),
     ],
+    gaps: [gap("Blank input with results already visible",
+      "The blank-input test starts before the first search. It leaves the existing result cards untested.",
+      "Reviewer check: the validation message appeared, Graph database stayed visible, and the app sent zero additional requests.",
+      "blank-input test", searchSpec, 35)],
   },
   {
     id: "pending-search",
@@ -58,6 +69,10 @@ export const searchCases = [
     evidence: [
       evidence("delayed-response browser test", searchSpec, 57, "Checks the disabled Search button, the Searching status, and a total of one request after Enter."),
     ],
+    gaps: [gap("Edit the query while a response is pending",
+      "The delayed-response test presses Enter again with the original query. The result and input after an edit during that wait have no assertion.",
+      "Reviewer check: the input kept knowledge while the first response showed Graph database. Submitting knowledge then showed Knowledge graph.",
+      "pending-search test", searchSpec, 56)],
   },
   {
     id: "no-matches",
@@ -72,6 +87,7 @@ export const searchCases = [
     ],
     evidence: [
       evidence("API contract test", apiSpec, 71, "Checks the 404 and TERM_NOT_FOUND response with a stubbed driver."),
+      evidence("real-stack browser test", crudSpec, 74, "Checks the no-matches status and the absence of a service alert after a real search for a missing term."),
       evidence("simulated browser test", searchSpec, 101, "Checks that a successful empty list produces a status message and keeps the input."),
     ],
   },
@@ -93,6 +109,10 @@ export const searchCases = [
       evidence("database outage browser test", searchSpec, 114, "Stops the test database, checks 503 with DATABASE_UNAVAILABLE, then restores it and checks Retry."),
       evidence("API contract test", apiSpec, 219, "Checks the 503 and 500 error codes when the database driver throws, with internal messages omitted."),
     ],
+    gaps: [gap("Retry while the service is still down",
+      "The tests click Retry after the service recovers. A second 503 from the Retry button has no assertion.",
+      "Reviewer check with a simulated second 503: the alert and query stayed in place, and the app offered Retry again.",
+      "database outage browser test", searchSpec, 118)],
   },
   {
     id: "invalid-response",
@@ -124,6 +144,7 @@ export const searchCases = [
     ],
     evidence: [
       evidence("simulated browser test", searchSpec, 72, "Aborts the request, checks the network message and retained input, then checks manual recovery."),
+      evidence("API outage browser test", failureSpec, 237, "Restarts the test API, retries the search, and opens the matching term."),
     ],
   },
   {
@@ -139,5 +160,28 @@ export const searchCases = [
     evidence: [
       evidence("API contract test", apiSpec, 79, "Checks HTTP 422, the FIELD_REQUIRED code for q, and zero database queries."),
     ],
+    gaps: [gap("Empty or whitespace-only q",
+      "The API test omits q entirely. It has no assertion for a present but empty q or one that contains only spaces.",
+      "Reviewer check: each input returned HTTP 200 and both seeded terms.",
+      "missing-query test", apiSpec, 77)],
+  },
+  {
+    id: "repeat-after-rename",
+    layers: ["frontend"],
+    name: "Search again after a rename",
+    detail: "Search for base, rename Graph database to Graph catalog, then search for base again.",
+    clip: "repeat-after-rename",
+    recording: "Supplemental reviewer recording from the isolated stack.",
+    functions: [
+      scope("useUpdateTerm", "frontend/src/hooks.tsx", 48, 57, 54, "Invalidate cached search queries after a successful edit."),
+      results(451, "Use the result of the new request to show the no-matches status."),
+    ],
+    evidence: [
+      evidence("rename browser test", crudSpec, 119, "Checks that the rename keeps the term ID and the old detail URL returns HTTP 404."),
+    ],
+    gaps: [gap("Cached search results after a rename",
+      "The rename test reads the saved record by name. It leaves open whether the previous search refreshes in the same page session.",
+      "Reviewer recording: the second search for base sent a fresh request and showed no matches.",
+      "rename browser test", crudSpec, 125)],
   },
 ];

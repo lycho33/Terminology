@@ -169,6 +169,12 @@ function renderWorkflow(layer, moveFocus = false) {
     number.setAttribute("aria-hidden", "true");
     if (index < steps.length) control.append(number);
     control.append(element("span", frame.name));
+    if (frame.gaps?.length) {
+      const marker = element("span", "Test gap", "test-gap-marker");
+      marker.setAttribute("aria-hidden", "true");
+      control.setAttribute("aria-description", "Test coverage gap in the reviewed PR");
+      control.append(marker);
+    }
     control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
     storyControls.push(control);
     item.append(control);
@@ -177,6 +183,10 @@ function renderWorkflow(layer, moveFocus = false) {
   storyList.replaceChildren(...items.slice(0, steps.length));
   byId("edge-list").replaceChildren(...items.slice(steps.length));
   byId("edge-cases").hidden = !edgeCases.length;
+  const gapsCount = edgeCases.filter(({ gaps }) => gaps?.length).length;
+  const gapSummary = byId("gap-summary");
+  gapSummary.textContent = gapsCount + (gapsCount === 1 ? " case has" : " cases have") + " a test gap in the reviewed PR.";
+  gapSummary.hidden = !gapsCount;
   const opening = selectFrame(0);
   if (moveFocus) {
     heading.focus({ preventScroll: true });
@@ -209,6 +219,7 @@ function showClip(frame) {
   byId("case-observation").hidden = !frame.observation;
   byId("replay-clip").hidden = clip.hidden = Boolean(frame.observation);
   showCaseEvidence(frame.evidence ?? []);
+  showCaseGaps(frame.gaps ?? []);
   if (clip.hidden) {
     clip.pause();
     return;
@@ -222,20 +233,33 @@ function showCaseEvidence(tests) {
   byId("case-evidence").hidden = !tests.length;
   byId("case-tests").replaceChildren(...tests.map((test) => {
     const row = element("li");
-    const label = "Open " + test.label;
-    const control = desktopIDE ? button(label, "", () => {
-      for (const button of byId("functions").children) button.setAttribute("aria-pressed", "false");
-      void desktopIDE.reveal(test);
-    }) : element("a", label);
-    if (!desktopIDE) {
-      const { pr, pilot } = state.review;
-      control.href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + test.path + "#L" + test.line;
-      control.target = "_blank";
-      control.rel = "noopener";
-    }
-    row.append(element("p", test.assertion, "hint"), control);
+    row.append(element("p", test.assertion, "hint"), evidenceControl(test));
     return row;
   }));
+}
+
+function showCaseGaps(gaps) {
+  byId("case-gaps").hidden = !gaps.length;
+  byId("case-gap-list").replaceChildren(...gaps.map((gap) => {
+    const row = element("li");
+    row.append(element("strong", gap.title), element("p", gap.missing, "hint"),
+      element("p", gap.observed, "hint"), evidenceControl(gap));
+    return row;
+  }));
+}
+
+function evidenceControl(evidence) {
+  const label = "Open " + evidence.label;
+  if (desktopIDE) return button(label, "", () => {
+    for (const control of byId("functions").children) control.setAttribute("aria-pressed", "false");
+    void desktopIDE.reveal(evidence);
+  });
+  const control = element("a", label);
+  const { pr, pilot } = state.review;
+  control.href = "https://github.com/" + pilot.repository + "/blob/" + pr.head + "/" + evidence.path + "#L" + evidence.line;
+  control.target = "_blank";
+  control.rel = "noopener";
+  return control;
 }
 
 if (playback) {

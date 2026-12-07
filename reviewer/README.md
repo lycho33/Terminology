@@ -26,6 +26,9 @@ code pane gets narrow.
 links to the handling code and the assertions in the reviewed tests. The
 recordings identify real requests, delayed responses, and simulated failures.
 The API workflow also shows the observed HTTP 422 response for a missing query.
+The **Test gap** badge marks a missing assertion in the reviewed PR's suite.
+Open a marked step to see the missing check and what the isolated reviewer run
+observed. Each gap links to the closest existing assertion or test setup.
 
 The **Code workspace** uses Monaco, the editor engine used by VS Code. It opens
 full, read-only source files from the reviewed commit. **Open file** (Cmd/Ctrl+P)
