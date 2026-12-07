@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminology PR review</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <h1>Terminology PR review</h1>
+      <a id="pr-link" hidden target="_blank" rel="noopener"></a>
+    </div>
+    <div class="actions"><button id="choose-pr" type="button">Choose PR</button>
+    <div id="live-controls" class="actions">
+      <button class="primary" id="start" disabled>Start live app</button>
+      <button id="stop" hidden>Stop live app</button>
+    </div></div>
+  </header>
+  <main>
+    <section class="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading">
+        <h2 id="architecture-title" tabindex="-1">Architecture</h2>
+        <p class="hint">Changed in PR <span class="sample-changed"></span> Selected workflow <span class="sample-active"></span></p>
+      </div>
+      <div id="architecture-canvas" class="architecture-canvas" aria-label="Architecture canvas">
+        <ol id="architecture" class="layers" aria-label="System workflow"></ol>
+      </div>
+      <div class="board-tools" aria-label="Board zoom">
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="reset-zoom" type="button" aria-label="Reset board zoom">100%</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="other-changes" class="panel" hidden>
+      <h2>Other changes in the GitHub diff</h2>
+      <p class="hint">These files are removed or cannot open in the source viewer.</p>
+      <ul id="other-files"></ul>
+      <a id="files-link" target="_blank" rel="noopener">Open GitHub diff</a>
+    </section>
+    <section id="workflow" class="story" aria-labelledby="workflow-title" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="workflow-title" tabindex="-1"></h2>
+          <p id="behavior" class="hint"></p>
+        </div>
+        <a href="#architecture-title">Back to architecture</a>
+      </div>
+      <ol id="storyboard" class="storyboard" aria-label="Workflow steps"></ol>
+      <section id="edge-cases" class="edge-cases" aria-labelledby="edge-title" hidden>
+        <div class="section-heading">
+          <h3 id="edge-title">Edge cases and errors</h3>
+          <p id="coverage-summary" class="hint"></p>
+        </div>
+        <ul id="edge-list" class="storyboard" aria-label="Edge cases and errors"></ul>
+      </section>
+
+      <div class="workbench">
+        <div class="review-media">
+        <section id="clip-panel" class="panel clip-panel" aria-labelledby="clip-title" hidden>
+          <div class="section-heading">
+            <div>
+              <h3 id="clip-title"></h3>
+              <p id="clip-caption" class="hint"></p>
+            </div>
+            <button id="replay-clip" type="button">Replay step</button>
+          </div>
+          <img id="step-screenshot" alt="" hidden>
+          <video id="clip" controls muted playsinline preload="metadata" aria-labelledby="clip-title" aria-describedby="clip-caption clip-origin"></video>
+          <pre id="case-observation" class="case-observation" aria-label="Observed API response" hidden></pre>
+          <p id="clip-origin" class="hint">Recorded from the reviewed PR with a temporary test database.</p>
+          <p id="clip-error" class="hint" role="status" hidden></p>
+          <section id="case-coverage" class="case-evidence" aria-labelledby="case-coverage-title" hidden>
+            <h4 id="case-coverage-title">New test coverage</h4>
+            <ul id="case-coverage-list"></ul>
+          </section>
+          <section id="case-gaps" class="case-gaps" aria-labelledby="case-gap-title" hidden>
+            <h4 id="case-gap-title">Test coverage gaps</h4>
+            <ul id="case-gap-list"></ul>
+          </section>
+          <section id="case-evidence" class="case-evidence" aria-labelledby="case-evidence-title" hidden>
+            <h4 id="case-evidence-title">What the tests check</h4>
+            <ul id="case-tests"></ul>
+          </section>
+        </section>
+        <section id="live-app-panel" class="panel app-panel" aria-labelledby="live-title">
+          <div class="section-heading">
+            <h3 id="live-title">Live Terminology</h3>
+            <label><input id="follow" type="checkbox" checked> Follow app actions</label>
+          </div>
+          <div id="launch-prompt" class="launch-prompt">
+            <p>Start Terminology with a temporary database.</p>
+            <p id="pilot-prompt" hidden>Try <strong>base</strong> to find <strong>Graph database</strong>.</p>
+            <button id="launch-live" class="primary" type="button" disabled>Start Terminology</button>
+          </div>
+          <iframe id="preview" title="Live Terminology" sandbox="allow-forms allow-scripts allow-same-origin" hidden></iframe>
+          <div class="observed">
+            <h4>Latest app event</h4>
+            <pre id="observed" aria-live="polite">Waiting for an app action.</pre>
+          </div>
+        </section>
+
+        </div>
+        <section class="panel code-panel" aria-labelledby="code-title">
+          <div class="section-heading code-heading">
+            <div>
+              <h3 id="code-title">Functions for this step</h3>
+              <p id="step-description" class="hint"></p>
+            </div>
+          </div>
+          <div id="functions" class="function-list" role="group" aria-label="Related functions"></div>
+          <div id="desktop-ide" hidden>
+            <div class="ide-toolbar" aria-label="Code navigation">
+              <button id="ide-files" type="button" title="Command or Ctrl+P">Open file</button>
+              <button id="ide-symbols" type="button" title="Command or Ctrl+Shift+O">Symbols</button>
+              <button id="ide-find" type="button" title="Command or Ctrl+F">Find</button>
+              <button id="ide-references" type="button" title="Vim gd or Shift+F12">References</button>
+              <button id="ide-vim" type="button" aria-pressed="true">Vim</button>
+              <button id="ide-comment" type="button" disabled>Comment on line</button>
+            </div>
+            <div id="ide-tabs" class="ide-tabs" role="group" aria-label="Open files"></div>
+            <p id="ide-path" class="file"></p>
+            <div class="ide-content">
+              <section id="ide-reference-panel" class="ide-reference-panel" aria-labelledby="ide-reference-title" hidden>
+                <header>
+                  <h4 id="ide-reference-title">References</h4>
+                  <button id="ide-reference-close" type="button" aria-label="Close references">×</button>
+                </header>
+                <p id="ide-reference-status" class="hint" role="status"></p>
+                <ol id="ide-reference-list" aria-label="Reference results"></ol>
+                <p class="hint ide-reference-help"><kbd>j</kbd> / <kbd>k</kbd> move · <kbd>Enter</kbd> open</p>
+              </section>
+              <div id="ide-editor" class="ide-editor"></div>
+            </div>
+            <div class="ide-status">
+              <span id="ide-mode"></span>
+              <span id="ide-position"></span>
+            </div>
+            <p id="ide-message" role="status" class="hint" hidden></p>
+            <dialog id="ide-picker" aria-labelledby="ide-picker-title">
+              <div class="section-heading">
+                <h2 id="ide-picker-title">Open a reviewed file</h2>
+                <button id="ide-picker-close" type="button">Close</button>
+              </div>
+              <input id="ide-query" type="search" aria-label="Filter reviewed files" autocomplete="off" autofocus>
+              <ul id="ide-results" class="ide-results"></ul>
+            </dialog>
+          </div>
+          <div id="legacy-code-panel">
+          <div id="source-picker" class="source-picker" hidden>
+            <label for="source-file">Source file</label>
+            <select id="source-file"></select>
+          </div>
+          <div class="source-header">
+            <div>
+              <p id="file" class="file"></p>
+              <p id="source-version" class="hint">Reviewed PR code</p>
+            </div>
+            <div class="actions">
+              <a id="frame-open" class="action-link primary" title="Open the live file in VS Code" hidden>Open in editor</a>
+              <button id="edit" disabled>Edit in browser</button>
+              <button id="save" class="primary" hidden>Save live file</button>
+              <button id="original" hidden>View reviewed code</button>
+            </div>
+          </div>
+          <p class="explanation" id="explanation"></p>
+          <div id="vim-tools" class="vim-tools">
+            <button id="vim-focus" type="button">Focus code</button>
+            <button id="full-file" type="button" aria-pressed="false" hidden>Full file</button>
+            <details class="vim-help">
+              <summary>Vim keys</summary>
+              <dl>
+                <dt><kbd>]m</kbd> / <kbd>[m</kbd></dt><dd>Next or previous function in this workflow</dd>
+                <dt><kbd>gd</kbd></dt><dd>Go to the function under the cursor</dd>
+                <dt><kbd>Ctrl+O</kbd> / <kbd>Ctrl+I</kbd></dt><dd>Go back or forward after a jump</dd>
+                <dt><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>Move the cursor</dd>
+                <dt><kbd>w</kbd> / <kbd>b</kbd></dt><dd>Move by word</dd>
+                <dt><kbd>gg</kbd> / <kbd>G</kbd></dt><dd>First or last line</dd>
+              </dl>
+            </details>
+          </div>
+          <div id="code" class="source" aria-label="Reviewed function code" aria-describedby="vim-hint" tabindex="0"></div>
+          <div id="vim-status" class="vim-status">
+            <span id="vim-hint">Vim Normal mode</span>
+            <span id="vim-message" role="status"></span>
+            <span id="vim-position"></span>
+          </div>
+          <textarea id="editor" aria-label="Live source file" spellcheck="false" autocapitalize="off" hidden></textarea>
+          </div>
+          <button id="frame-comment" class="frame-action" type="button">Comment on behavior</button>
+        </section>
+      </div>
+    </section>
+    <footer>
+      <a id="test-link" target="_blank" rel="noopener" hidden>Open browser test</a>
+      <button id="overall-comment" disabled>Comment on PR</button>
+    </footer>
+  </main>
+
+  <dialog id="pr-picker" aria-labelledby="pr-picker-title">
+    <form id="pr-picker-form">
+      <div class="section-heading">
+        <h2 id="pr-picker-title">Choose a Terminology PR</h2>
+        <button id="close-pr-picker" type="button">Close</button>
+      </div>
+      <label for="pr-number">PR number</label>
+      <div class="actions">
+        <input id="pr-number" type="number" min="1" step="1" required>
+        <button type="submit">Open PR</button>
+      </div>
+    </form>
+    <p id="pr-picker-status" class="hint" role="status"></p>
+    <ul id="pr-picker-list" aria-label="Open pull requests"></ul>
+  </dialog>
+
+  <dialog id="comment">
+    <form id="comment-form">
+      <div class="section-heading">
+        <h2 id="comment-title">Draft comment</h2>
+        <button id="close-comment" type="button" aria-label="Close comment">Close</button>
+      </div>
+      <p id="destination" class="hint"></p>
+      <label for="comment-text">Comment</label>
+      <textarea id="comment-text" rows="6" maxlength="10000" required></textarea>
+      <pre id="comment-preview" hidden></pre>
+      <p id="comment-error" role="alert"></p>
+      <div class="actions">
+        <button id="back-to-draft" type="button" hidden>Edit draft</button>
+        <button id="preview-comment" type="submit" class="primary">Preview</button>
+        <button id="send-comment" type="button" class="primary" hidden>Send to GitHub</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
