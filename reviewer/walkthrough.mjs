@@ -61,7 +61,7 @@ export async function makeWalkthrough({ number, pr, files, sources, lineCount, m
           test.line > await lineCount(test.path) || !text(test.assertion)) {
           throw new Error("Each walkthrough test needs an assertion and a reviewed test line.");
         }
-        testLink = { path: test.path, line: test.line, assertion: test.assertion };
+        testLink = { label: basename(test.path), path: test.path, line: test.line, assertion: test.assertion };
       }
       frames.get(layerFor(path)).push({
         name: title, detail, screenshot, evidence: testLink ? [testLink] : [],

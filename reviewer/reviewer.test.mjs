@@ -70,7 +70,8 @@ test("selected PRs pin separate revisions, evidence, and comments", async (t) =>
   await writeFile(manifestPath, JSON.stringify({
     number: 42, head, behavior: "Find a term.",
     steps: [{ title: "Return the match", detail: "See a result in the app.", path: "api/main.py",
-      line: 1, screenshot: "result.png" }],
+      line: 1, screenshot: "result.png",
+      test: { path: "frontend/e2e/crud.spec.mjs", line: 11, assertion: "Checks a match." } }],
   }));
   const sent = [];
   let revised = false;
@@ -99,11 +100,19 @@ test("selected PRs pin separate revisions, evidence, and comments", async (t) =>
   reviewer.server.listen(0, "127.0.0.1");
   await once(reviewer.server, "listening");
   const origin = "http://127.0.0.1:" + reviewer.server.address().port;
-  const review = async (number) => (await fetch(origin + "/api/review?refresh=1&pr=" + number)).json();
+  const review = async (number) => {
+    const response = await fetch(origin + "/api/review?refresh=1&pr=" + number);
+    assert.equal(response.status, 200, await response.clone().text());
+    return response.json();
+  };
   assert.deepEqual(await (await fetch(origin + "/api/pull-requests")).json(), [{ number: 42, title: "PR 42" }]);
   const first = await review(42);
   const second = await review(43);
-  assert.equal(first.pilot.layers[0].frames[0].name, "Return the match");
+  const [frame] = first.pilot.layers[0].frames;
+  assert.equal(frame.name, "Return the match");
+  assert.deepEqual(frame.evidence, [{
+    label: "crud.spec.mjs", path: "frontend/e2e/crud.spec.mjs", line: 11, assertion: "Checks a match.",
+  }]);
   assert.equal(second.pilot.layers[0].frames[0].name, "api/main.py");
   assert.deepEqual(first.unlisted, ["removed.py"]);
   assert.equal(second.canLaunch, false);
