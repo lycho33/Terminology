@@ -8,6 +8,7 @@
     "start": "electron ."
   },
   "devDependencies": {
+    "@lezer/python": "1.1.21",
     "electron": "45.6.1",
     "esbuild": "0.28.2",
     "monaco-editor": "0.55.1",

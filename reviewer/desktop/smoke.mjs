@@ -95,6 +95,29 @@ try {
   await page.keyboard.press("Control+o");
   await pathLabel.filter({ hasText: "api/main.py" }).waitFor();
 
+  const referenceList = page.getByRole("list", { name: "Reference results" });
+  await page.getByRole("button", { name: "Run the graph query", exact: true }).click();
+  await pathLabel.filter({ hasText: "api/database.py" }).waitFor();
+  await pane.getByRole("button", { name: "References", exact: true }).click();
+  await referenceList.getByRole("button", { name: /main\.py:66.*rows = query_rows/ }).waitFor();
+  await referenceList.getByRole("button", { name: /database\.py:12.*Declaration/ }).waitFor();
+  assert.match(await page.locator("#ide-reference-status").textContent(), /Python call matches/);
+  await page.keyboard.press("j");
+  await referenceList.locator('[aria-current="true"]').filter({ hasText: "main.py:82" }).waitFor();
+  await page.keyboard.press("k");
+  await page.keyboard.press("Enter");
+  await cursor.filter({ hasText: "Ln 66," }).waitFor();
+  assert.equal(await pathLabel.textContent(), "api/main.py");
+  await page.keyboard.press("BracketRight");
+  await page.keyboard.press("r");
+  await cursor.filter({ hasText: "Ln 82," }).waitFor();
+  await page.keyboard.press("BracketLeft");
+  await page.keyboard.press("r");
+  await cursor.filter({ hasText: "Ln 66," }).waitFor();
+  await page.keyboard.press("Control+o");
+  await cursor.filter({ hasText: "Ln 82," }).waitFor();
+  await pane.getByRole("button", { name: "Close references" }).click();
+
   await page.getByRole("button", { name: "Open Frontend workflow" }).click();
   await page.getByRole("button", { name: "Submit search", exact: true }).click();
   await pane.getByRole("button", { name: "useSearchTerm", exact: true }).click();
@@ -117,15 +140,23 @@ try {
   await page.mouse.click(callPoint.x, callPoint.y);
   await page.keyboard.press("F12");
   await pathLabel.filter({ hasText: "frontend/src/actions.tsx" }).waitFor();
-  assert.deepEqual(errors, []);
+  await page.keyboard.press("g");
+  await page.keyboard.press("r");
+  const searchCall = referenceList.getByRole("button", { name: /hooks\.tsx:34.*searchTerms/ });
+  await searchCall.waitFor();
+  await referenceList.getByRole("button", { name: /actions\.tsx:11.*Declaration/ }).waitFor();
+  await searchCall.click();
+  await cursor.filter({ hasText: "Ln 34," }).waitFor();
+  assert.equal(await pathLabel.textContent(), "frontend/src/hooks.tsx");
+  await page.keyboard.press("Shift+F12");
+  await searchCall.waitFor();
   if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
-    await page.getByRole("button", { name: "Open Frontend workflow" }).click();
-    await page.getByRole("button", { name: "Open a term", exact: true }).click();
-    await page.waitForFunction(() => document.querySelector("#clip").currentTime >= 2);
-    await page.locator(".page-header").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
+    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
   }
-  console.log("Electron passed clip playback, the file picker, open tabs, Find, symbol navigation, cross-file Go to Definition, Vim jumps, and inline comment targeting.");
+  await page.keyboard.press("Escape");
+  await referenceList.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+  console.log("Electron passed clip playback, file and symbol navigation, TypeScript and Python references, Vim jumps and history, and inline comment targeting.");
 } finally {
   await app?.close();
   await rm(profile, { recursive: true, force: true });

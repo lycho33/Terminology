@@ -1,5 +1,6 @@
 import * as monaco from "monaco-editor/esm/vs/editor/editor.main.js";
 import { initVimMode, VimMode } from "monaco-vim";
+import { createReferenceView, findReferences, pythonDeclarations } from "./references.mjs";
 
 globalThis.MonacoEnvironment = {
   getWorker(_id, label) {
@@ -28,22 +29,6 @@ const languageFor = (path) => {
   return "plaintext";
 };
 
-function pythonDeclarations(model) {
-  const symbols = [];
-  model.getLinesContent().forEach((text, index) => {
-    const declaration = /^\s*(?:(?:async\s+)?(def)|class)\s+(\w+)/.exec(text);
-    if (!declaration) return;
-    const name = declaration[2];
-    const column = declaration[0].length - name.length + 1;
-    const range = new monaco.Range(index + 1, column, index + 1, column + name.length);
-    symbols.push({
-      name, range, selectionRange: range,
-      kind: declaration[1] ? monaco.languages.SymbolKind.Function : monaco.languages.SymbolKind.Class,
-    });
-  });
-  return symbols;
-}
-
 export function createWorkspace({ paths, read, comment, functions }) {
   const files = new Set(paths);
   const models = new Map();
@@ -67,7 +52,7 @@ export function createWorkspace({ paths, read, comment, functions }) {
   });
   theme.addEventListener("change", () => monaco.editor.setTheme(theme.matches ? "vs-dark" : "vs"));
   const decorations = editor.createDecorationsCollection();
-  let active, vim, indexPromise;
+  let active, vim, indexPromise, symbolAnchor;
   let revision = 0;
 
   function modelFor(path) {
@@ -105,6 +90,28 @@ export function createWorkspace({ paths, read, comment, functions }) {
     byId("ide-comment").disabled = !active?.changed.has(position?.lineNumber);
   }
 
+  function referenceTarget() {
+    const model = editor.getModel();
+    const position = editor.getPosition();
+    if (!model || !position || model.getLanguageId() === "plaintext") return null;
+    if (symbolAnchor && position.equals(symbolAnchor.position)) {
+      const { name, start, end } = symbolAnchor.fn;
+      for (let line = start; line <= end; line++) {
+        const token = [...model.getLineContent(line).matchAll(/[\w$]+/g)].find(([word]) => word === name);
+        if (token) return { model, position: new monaco.Position(line, token.index + 1), word: name };
+      }
+    }
+    const word = model.getWordAtPosition(position)?.word;
+    return word ? { model, position, word } : null;
+  }
+
+  const references = createReferenceView({
+    target: referenceTarget,
+    find: async (target) => findReferences(target, (await indexFiles()).map(({ model }) => model)),
+    open,
+    focusEditor: () => editor.focus(),
+  });
+
   function showTabs() {
     byId("ide-tabs").replaceChildren(...[...tabs.keys()].map((path) => {
       const tab = document.createElement("span");
@@ -141,7 +148,7 @@ export function createWorkspace({ paths, read, comment, functions }) {
     }));
   }
 
-  async function open(path, { position, focus = false, remember = true } = {}) {
+  async function open(path, { position, focus = false, remember = true, symbol } = {}) {
     if (!files.has(path)) return false;
     const request = ++revision;
     say();
@@ -171,6 +178,7 @@ export function createWorkspace({ paths, read, comment, functions }) {
       editor.setPosition(entry.model.validatePosition(position));
       editor.revealPositionInCenterIfOutsideViewport(editor.getPosition());
     }
+    symbolAnchor = symbol ? { fn: symbol, position: editor.getPosition() } : undefined;
     decorations.set([
       ...[...entry.changed].map((line) => ({
         range: new monaco.Range(line, 1, line, 1),
@@ -272,8 +280,13 @@ export function createWorkspace({ paths, read, comment, functions }) {
   }
   byId("ide-find").addEventListener("click", () => editorAction("actions.find"));
   byId("ide-symbols").addEventListener("click", () => editorAction("editor.action.quickOutline"));
+  byId("ide-references").addEventListener("click", () => { void references.show(); });
   editor.onKeyDown((event) => {
-    if ((event.ctrlKey || event.metaKey) && event.keyCode === monaco.KeyCode.KeyF) {
+    if (event.shiftKey && event.keyCode === monaco.KeyCode.F12) {
+      event.preventDefault();
+      event.stopPropagation();
+      void references.show();
+    } else if ((event.ctrlKey || event.metaKey) && event.keyCode === monaco.KeyCode.KeyF) {
       event.preventDefault();
       editorAction("actions.find");
     }
@@ -301,6 +314,9 @@ export function createWorkspace({ paths, read, comment, functions }) {
   const vimApi = VimMode.Vim;
   for (const [keys, name, run] of [
     ["gd", "reviewDefinition", () => editorAction("editor.action.revealDefinition")],
+    ["gr", "reviewReferences", () => { void references.show(); }],
+    ["]r", "reviewNextReference", () => references.jump(1)],
+    ["[r", "reviewPreviousReference", () => references.jump(-1)],
     ["]m", "reviewNextFunction", () => jumpFunction(1)],
     ["[m", "reviewPreviousFunction", () => jumpFunction(-1)],
     ["<C-o>", "reviewOlderLocation", () => jumpHistory(true)],
@@ -332,5 +348,5 @@ export function createWorkspace({ paths, read, comment, functions }) {
   editor.onDidChangeCursorPosition(updateCursor);
   void indexFiles().catch(() => { indexPromise = undefined; });
 
-  return { reveal: (path, line) => open(path, { position: new monaco.Position(line, 1) }) };
+  return { reveal: (fn) => open(fn.path, { position: new monaco.Position(fn.line, 1), symbol: fn }) };
 }

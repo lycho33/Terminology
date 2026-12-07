@@ -28,6 +28,12 @@ use Monaco's language service. Python links resolve declarations in the reviewed
 files. The **Vim** toggle adds **gd** for definitions, **]m** and **[m** for
 walkthrough functions, and **Ctrl+O** and **Ctrl+I** for jump history.
 
+Select a function or put the cursor on its name, then choose **References**,
+press **Shift+F12**, or type **gr** in Vim mode. Type **j** or **k** in the list
+and press **Enter** to open a result. In the code editor, **]r** and **[r** jump
+to the next and previous result. TypeScript and JavaScript references use the
+language service. Python results list call sites that match the function name.
+
 Select the gutter **+** or **Comment on line** to draft a comment on a changed
 line. **Comment on behavior** starts a comment for the current step. Both use
 the same preview and send flow as the live reviewer. The app opens GitHub links

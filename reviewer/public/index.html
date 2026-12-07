@@ -88,12 +88,24 @@
               <button id="ide-files" type="button" title="Command or Ctrl+P">Open file</button>
               <button id="ide-symbols" type="button" title="Command or Ctrl+Shift+O">Symbols</button>
               <button id="ide-find" type="button" title="Command or Ctrl+F">Find</button>
+              <button id="ide-references" type="button" title="Shift+F12 or Vim gr">References</button>
               <button id="ide-vim" type="button" aria-pressed="true">Vim</button>
               <button id="ide-comment" type="button" disabled>Comment on line</button>
             </div>
             <div id="ide-tabs" class="ide-tabs" role="group" aria-label="Open files"></div>
             <p id="ide-path" class="file"></p>
-            <div id="ide-editor" class="ide-editor"></div>
+            <div class="ide-content">
+              <section id="ide-reference-panel" class="ide-reference-panel" aria-labelledby="ide-reference-title" hidden>
+                <header>
+                  <h4 id="ide-reference-title">References</h4>
+                  <button id="ide-reference-close" type="button" aria-label="Close references">×</button>
+                </header>
+                <p id="ide-reference-status" class="hint" role="status"></p>
+                <ol id="ide-reference-list" aria-label="Reference results"></ol>
+                <p class="hint ide-reference-help"><kbd>j</kbd> / <kbd>k</kbd> move · <kbd>Enter</kbd> open</p>
+              </section>
+              <div id="ide-editor" class="ide-editor"></div>
+            </div>
             <div class="ide-status">
               <span id="ide-mode"></span>
               <span id="ide-position"></span>

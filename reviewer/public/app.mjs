@@ -442,7 +442,7 @@ byId("full-file").addEventListener("click", () => {
 });
 
 async function openFile(fn) {
-  if (desktopIDE) return desktopIDE.reveal(fn.path, fn.line);
+  if (desktopIDE) return desktopIDE.reveal(fn);
   const selection = ++state.sourceRequest;
   state.file = fn;
   if (playback) byId("source-file").value = fn.path;
