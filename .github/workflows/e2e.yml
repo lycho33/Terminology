@@ -3,6 +3,11 @@ name: CRUD E2E
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      prototype_spec:
+        description: "Optional prototype scenario, e.g. e2e/term-preview.spec.mjs"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -28,19 +33,25 @@ jobs:
           E2E_PYTHON: python
         run: npm run test:e2e:setup --prefix frontend
       - name: Check API dependencies
+        if: ${{ !inputs.prototype_spec }}
         run: frontend/.e2e/venv/bin/python -m pip check
       - name: Run API unit tests
+        if: ${{ !inputs.prototype_spec }}
         run: frontend/.e2e/venv/bin/python -m unittest discover -s tests -v
       - name: Run frontend unit tests
+        if: ${{ !inputs.prototype_spec }}
         run: npm test --prefix frontend
       - name: Build frontend
+        if: ${{ !inputs.prototype_spec }}
         run: npm run build --prefix frontend
       - name: Lint frontend and E2E scripts
+        if: ${{ !inputs.prototype_spec }}
         run: npm run lint --prefix frontend
       - name: Run sequential Chromium and WebKit E2E tests
+        if: ${{ !inputs.prototype_spec }}
         run: npm run test:e2e --prefix frontend
       - name: Upload Playwright HTML report
-        if: failure()
+        if: failure() && !inputs.prototype_spec
         uses: actions/upload-artifact@v6
         with:
           name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
@@ -48,10 +59,37 @@ jobs:
           if-no-files-found: warn
           retention-days: 5
       - name: Upload test evidence
-        if: failure()
+        if: failure() && !inputs.prototype_spec
         uses: actions/upload-artifact@v6
         with:
           name: crud-e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: frontend/e2e-artifacts/
+          if-no-files-found: warn
+          retention-days: 5
+      - name: Record the prototype scenario in Chromium
+        if: inputs.prototype_spec
+        env:
+          PROTOTYPE_SPEC: ${{ inputs.prototype_spec }}
+          E2E_CAPTURE: "1"
+        run: |
+          if [[ ! "$PROTOTYPE_SPEC" =~ ^e2e/[a-z0-9][a-z0-9-]*\.spec\.mjs$ ]] || [[ ! -f "frontend/$PROTOTYPE_SPEC" ]]; then
+            echo "Select an existing frontend/e2e/<scenario>.spec.mjs file." >&2
+            exit 1
+          fi
+
+          pattern="${PROTOTYPE_SPEC%.spec.mjs}\.spec\.mjs$"
+          npm run test:e2e --prefix frontend -- --project=chromium "$pattern"
+
+          media=$(find frontend/e2e-artifacts/run-*/test-results -type f \( -name '*.png' -o -name '*.webm' \) -print -quit)
+          if [[ -z "$media" ]]; then
+            echo "The scenario did not record a screenshot or video." >&2
+            exit 1
+          fi
+      - name: Upload prototype evidence
+        if: "!cancelled() && inputs.prototype_spec"
+        uses: actions/upload-artifact@v6
+        with:
+          name: feature-prototype-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend/e2e-artifacts/run-*/
           if-no-files-found: warn
           retention-days: 5
