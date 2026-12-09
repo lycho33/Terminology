@@ -22,10 +22,10 @@ const svg = `  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 188" wid
   <text x="200" y="158" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#365f57">Find the saved term and return its details</text>
 </svg>  `;
 
-test("TermCard previews pasted SVG and saves the original code", async ({ page, request }, testInfo) => {
+test("TermCard switches between code and preview, then saves the original SVG", async ({ page, request }, testInfo) => {
   const name = "Request flow " + randomUUID().slice(0, 8);
   const seeded = await request.post(API + "/terms/", {
-    data: { name, definition: "How Terminology looks up a term.", diagram: "Browser → API → Neo4j" },
+    data: { name, definition: "How Terminology looks up a term." },
   });
   expect(seeded.status()).toBe(201);
   const term = await readTerm(request, name);
@@ -37,46 +37,70 @@ test("TermCard previews pasted SVG and saves the original code", async ({ page, 
     if (entry.method() === "PATCH" && entry.url().startsWith(API + "/terms/")) writes.push(entry);
   });
   const code = page.getByRole("textbox", { name: "Diagram", exact: true });
+  const draft = page.getByRole("img", { name: "Draft SVG diagram" });
+  const views = page.getByRole("group", { name: "Diagram view" });
+  const codeButton = views.getByRole("button", { name: "Code", exact: true });
+  const previewButton = views.getByRole("button", { name: "Preview", exact: true });
+
+  await expect(code).toHaveValue("");
   await code.fill(svg);
   await code.evaluate((input) => {
     input.setSelectionRange(0, 0);
     input.scrollTop = 0;
   });
-  const draft = page.getByRole("img", { name: "Draft SVG diagram" });
-  await expect(draft).toBeVisible();
-  await expect.poll(() => draft.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(code).toHaveValue(svg);
-  expect(await readTerm(request, name)).toEqual(term);
-  expect(writes).toHaveLength(0);
-  await testInfo.attach("01-code-and-preview", {
+  await expect(codeButton).toHaveAttribute("aria-pressed", "true");
+  await expect(draft).toHaveCount(0);
+  await testInfo.attach("01-edit-code", {
     body: await page.screenshot(),
     contentType: "image/png",
   });
 
-  // Give the two side-by-side panels time on screen in the recording.
-  await page.waitForTimeout(1100);
-  await page.getByRole("button", { name: "Update", exact: true }).click();
-  const saved = page.getByRole("img", { name: "Saved SVG diagram" });
-  await expect(saved).toBeVisible();
-  await expect.poll(() => saved.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
-  expect(writes).toHaveLength(1);
-  expect((await readTerm(request, name)).diagram).toBe(svg);
-  await page.getByText("View SVG code", { exact: true }).click();
-  const original = page.getByLabel("Original SVG code");
-  await expect(original).toBeVisible();
-  expect(await original.textContent()).toBe(svg);
-  await testInfo.attach("02-saved-figure-and-original-code", {
+  // Keep each selected view visible in the prototype recording.
+  await page.waitForTimeout(950);
+  await previewButton.click();
+  await expect(previewButton).toHaveAttribute("aria-pressed", "true");
+  await expect(code).toBeHidden();
+  await expect(draft).toBeVisible();
+  await expect.poll(() => draft.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await testInfo.attach("02-edit-preview", {
     body: await page.screenshot(),
     contentType: "image/png",
   });
 
   await page.waitForTimeout(950);
+  await codeButton.click();
+  await expect(code).toHaveValue(svg);
+  await expect(draft).toHaveCount(0);
+  expect(await readTerm(request, name)).toEqual(term);
+  expect(writes).toHaveLength(0);
+
+  await previewButton.click();
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+  const saved = page.getByRole("img", { name: "Saved SVG diagram" });
+  const original = page.getByLabel("Original SVG code");
+  await expect(saved).toBeVisible();
+  await expect.poll(() => saved.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(original).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+  expect((await readTerm(request, name)).diagram).toBe(svg);
+
+  await page.waitForTimeout(900);
+  await codeButton.click();
+  await expect(saved).toHaveCount(0);
+  await expect(original).toBeVisible();
+  expect(await original.textContent()).toBe(svg);
+  await testInfo.attach("03-saved-code", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.waitForTimeout(900);
+
   await page.reload();
   await showTerm(page, term);
   await expect(saved).toBeVisible();
 });
 
-test("Create shows an SVG error and saves after correction", async ({ page, request }) => {
+test("Create switches between SVG views and saves after correction", async ({ page, request }, testInfo) => {
   const name = newName("service map");
   await page.goto("/");
   await openCreate(page, name);
@@ -92,11 +116,32 @@ test("Create shows an SVG error and saves after correction", async ({ page, requ
   await expect(field).toBeVisible();
   expect(creates).toHaveLength(0);
 
+  const preview = page.getByRole("img", { name: "Draft SVG diagram" });
+  const views = page.getByRole("group", { name: "Diagram view" });
+  const codeButton = views.getByRole("button", { name: "Code", exact: true });
+  const previewButton = views.getByRole("button", { name: "Preview", exact: true });
   await field.fill(svg);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toBeVisible();
+  await expect(codeButton).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toHaveCount(0);
+  await previewButton.click();
+  await expect(preview).toBeVisible();
+  await expect(field).toBeHidden();
+  await testInfo.attach("04-create-preview", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await codeButton.click();
+  await expect(preview).toHaveCount(0);
+  await expect(field).toHaveValue(svg);
+  expect(creates).toHaveLength(0);
+
+  await previewButton.click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toBeVisible();
   expect(creates).toHaveLength(1);
   expect((await readTerm(request, name)).diagram).toBe(svg);
+  await codeButton.click();
+  await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toHaveCount(0);
+  expect(await page.getByLabel("Original SVG code").textContent()).toBe(svg);
 });
