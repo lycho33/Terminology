@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { API, openCreate, openEdit, readTerm, showTerm } from "./support/helpers.mjs";
+import { API, newName, openCreate, openEdit, readTerm, showTerm } from "./support/helpers.mjs";
 
 test.use({ colorScheme: "light", viewport: { width: 1120, height: 1000 } });
 
@@ -22,7 +23,7 @@ const svg = `  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 188" wid
 </svg>  `;
 
 test("TermCard previews pasted SVG and saves the original code", async ({ page, request }, testInfo) => {
-  const name = testInfo.project.name === "chromium" ? "Request flow" : "Request flow WebKit";
+  const name = "Request flow " + randomUUID().slice(0, 8);
   const seeded = await request.post(API + "/terms/", {
     data: { name, definition: "How Terminology looks up a term.", diagram: "Browser → API → Neo4j" },
   });
@@ -75,21 +76,27 @@ test("TermCard previews pasted SVG and saves the original code", async ({ page, 
   await expect(saved).toBeVisible();
 });
 
-test("Create shows an SVG error and saves after correction", async ({ page, request }, testInfo) => {
-  const name = "Service map (" + testInfo.project.name + ")";
+test("Create shows an SVG error and saves after correction", async ({ page, request }) => {
+  const name = newName("service map");
   await page.goto("/");
   await openCreate(page, name);
+  const creates = [];
+  page.on("request", (entry) => {
+    if (entry.method() === "POST" && entry.url() === API + "/terms/") creates.push(entry);
+  });
   const field = page.getByRole("textbox", { name: "Diagram", exact: true });
   await field.fill('<svg xmlns="http://www.w3.org/2000/svg"><rect></svg>');
   await expect(page.getByRole("alert")).toContainText("Use complete SVG");
   await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toHaveCount(0);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(field).toBeVisible();
+  expect(creates).toHaveLength(0);
 
   await field.fill(svg);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toBeVisible();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toBeVisible();
+  expect(creates).toHaveLength(1);
   expect((await readTerm(request, name)).diagram).toBe(svg);
 });
