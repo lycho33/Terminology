@@ -50,8 +50,9 @@ export const useUpdateTerm = () => {
 
   return useMutation({
     mutationFn: (term: UpdateTermInput) => updateTerm(term),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["terms"] }); // Invalidate cache to refetch
+    onSuccess: (_response, { newTerm }) => {
+      void queryClient.invalidateQueries({ queryKey: ["term", newTerm] });
+      void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
   });
 };

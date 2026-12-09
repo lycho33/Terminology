@@ -605,3 +605,62 @@
     justify-content: flex-start;
   }
 }
+
+.diagram-field__split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+}
+
+.term-card__definition-input.diagram-field__source,
+.diagram-field__saved-code pre {
+  box-sizing: border-box;
+  min-width: 0;
+  font: 0.8rem/1.5 var(--mono);
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.diagram-field__preview {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.diagram-field__preview figcaption {
+  font-size: 0.75rem;
+}
+
+.diagram-field__preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 250px;
+  object-fit: contain;
+}
+
+.diagram-field__saved-code {
+  margin-top: 10px;
+}
+
+.diagram-field__saved-code summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.diagram-field__saved-code pre {
+  color: var(--text-h);
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

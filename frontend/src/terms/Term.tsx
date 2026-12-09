@@ -5,6 +5,8 @@ import { VscChromeClose } from "react-icons/vsc";
 import { fieldMessages, formMessages } from "../api-errors";
 import { useTermContext } from "../hooks";
 import type { DeleteModalProps, UpdateFormProps } from "./types";
+import { DiagramField, SavedDiagram } from "./DiagramField";
+import { diagramValue } from "./svg-preview";
 import { ValidationMessages } from "./ValidationMessages";
 
 export const TermSearchForm = () => {
@@ -104,7 +106,7 @@ export const CreateTermForm = () => {
     e.preventDefault();
     const nextTerm = newTerm.trim();
     const nextDefinition = newDefinition.trim();
-    const nextDiagram = newDiagram.trim();
+    const nextDiagram = diagramValue(newDiagram);
 
     create.setStatus("pending");
     create.createTerm(
@@ -174,31 +176,13 @@ export const CreateTermForm = () => {
             messages={fieldMessages(create.issues, "definition")}
           />
         </div>
-        <div className="term-card__definition-editor">
-          <label className="term-card__definition-label" htmlFor="diagram">
-            Diagram
-          </label>
-          <textarea
-            className="term-card__definition-input"
-            id="diagram"
-            name="diagram"
-            value={newDiagram}
-            onChange={handleDiagramChange}
-            disabled={create.isPending}
-            aria-invalid={fieldMessages(create.issues, "diagram").length > 0}
-            aria-describedby={
-              fieldMessages(create.issues, "diagram").length > 0
-                ? "create-diagram-errors"
-                : undefined
-            }
-            placeholder="No diagram saved yet."
-            rows={3}
-          />
-          <ValidationMessages
-            id="create-diagram-errors"
-            messages={fieldMessages(create.issues, "diagram")}
-          />
-        </div>
+        <DiagramField
+          id="create-diagram"
+          value={newDiagram}
+          onChange={handleDiagramChange}
+          disabled={create.isPending}
+          issues={fieldMessages(create.issues, "diagram")}
+        />
       </div>
       <ValidationMessages
         messages={formMessages(create.issues, create.errorMessage)}
@@ -224,9 +208,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
   const [newDefinition, setNewDefinition] = useState<string | undefined>(
     get.term?.definition ?? "",
   );
-  const [newDiagram, setNewDiagram] = useState<string | undefined>(
-    get.term?.diagram ?? "",
-  );
+  const [newDiagram, setNewDiagram] = useState(get.term?.diagram ?? "");
   const inputRef = useRef<HTMLInputElement>(null); // refers to the input field
 
   useEffect(() => {
@@ -261,7 +243,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
     e.preventDefault();
     const nextTerm = newTerm.trim();
     const nextDefinition = newDefinition?.trim();
-    const nextDiagram = newDiagram?.trim();
+    const nextDiagram = diagramValue(newDiagram);
 
     update.updateTerm(
       {
@@ -357,31 +339,13 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           messages={fieldMessages(update.issues, "definition")}
         />
       </div>
-      <div className="term-card__definition-editor">
-        <label className="term-card__definition-label" htmlFor="diagram">
-          Diagram
-        </label>
-        <textarea
-          className="term-card__definition-input"
-          id="diagram"
-          name="diagram"
-          value={newDiagram}
-          onChange={handleDiagramChange}
-          disabled={update.isPending}
-          aria-invalid={fieldMessages(update.issues, "diagram").length > 0}
-          aria-describedby={
-            fieldMessages(update.issues, "diagram").length > 0
-              ? "update-diagram-errors"
-              : undefined
-          }
-          placeholder="No diagram saved yet."
-          rows={3}
-        />
-        <ValidationMessages
-          id="update-diagram-errors"
-          messages={fieldMessages(update.issues, "diagram")}
-        />
-      </div>
+      <DiagramField
+        id="update-diagram"
+        value={newDiagram}
+        onChange={handleDiagramChange}
+        disabled={update.isPending}
+        issues={fieldMessages(update.issues, "diagram")}
+      />
     </form>
   );
 };
@@ -631,7 +595,7 @@ export const TermCard = () => {
 
             <div className="term-card__section">
               <h3>Diagram</h3>
-              <p>{dataTerm?.diagram ?? "No diagram saved yet."}</p>
+              <SavedDiagram value={dataTerm?.diagram} />
             </div>
           </>
         )}
