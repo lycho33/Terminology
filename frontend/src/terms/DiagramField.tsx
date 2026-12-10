@@ -39,8 +39,10 @@ export function DiagramField({ id, value, onChange, disabled, issues }: DiagramF
 
   return (
     <div className="term-card__definition-editor">
-      <label className="term-card__definition-label" htmlFor={id}>Diagram</label>
-      {preview && <DiagramViewToggle view={activeView} onChange={setView} />}
+      <div className="diagram-field__heading">
+        <label className="term-card__definition-label" htmlFor={id}>Diagram</label>
+        {preview && <DiagramViewToggle view={activeView} onChange={setView} />}
+      </div>
       <textarea
         aria-describedby={messages.length ? id + "-errors" : undefined}
         aria-invalid={messages.length > 0}
@@ -69,17 +71,22 @@ export function DiagramField({ id, value, onChange, disabled, issues }: DiagramF
 export function SavedDiagram({ value }: { value: string | null | undefined }) {
   const [view, setView] = useState<DiagramView>("preview");
   const preview = useMemo(() => svgPreview(value ?? ""), [value]);
-  if (!preview) return <p>{value ?? "No diagram saved yet."}</p>;
-
   return (
     <div className="diagram-field__saved">
-      <DiagramViewToggle view={view} onChange={setView} />
-      {view === "preview" ? (
-        <figure className="diagram-field__preview">
-          <img alt="Saved SVG diagram" src={preview} />
-        </figure>
+      <div className="diagram-field__heading">
+        <h3>Diagram</h3>
+        {preview && <DiagramViewToggle view={view} onChange={setView} />}
+      </div>
+      {preview ? (
+        view === "preview" ? (
+          <figure className="diagram-field__preview">
+            <img alt="Saved SVG diagram" src={preview} />
+          </figure>
+        ) : (
+          <pre aria-label="Original SVG code" className="diagram-field__saved-code">{value}</pre>
+        )
       ) : (
-        <pre aria-label="Original SVG code" className="diagram-field__saved-code">{value}</pre>
+        <p>{value ?? "No diagram saved yet."}</p>
       )}
     </div>
   );

@@ -594,7 +594,6 @@ export const TermCard = () => {
             </div>
 
             <div className="term-card__section">
-              <h3>Diagram</h3>
               <SavedDiagram value={dataTerm?.diagram} />
             </div>
           </>

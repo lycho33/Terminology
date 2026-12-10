@@ -22,12 +22,12 @@ const svg = `  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 188" wid
   <text x="200" y="158" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#365f57">Find the saved term and return its details</text>
 </svg>  `;
 
-async function expectLeftAligned(button, diagramView) {
+async function expectRightAligned(button, diagramView) {
   await expect(button).toBeVisible();
   await expect(diagramView).toBeVisible();
   await expect.poll(async () => {
     const [control, pane] = await Promise.all([button.boundingBox(), diagramView.boundingBox()]);
-    return Math.abs(control.x - pane.x);
+    return Math.abs((control.x + control.width) - (pane.x + pane.width));
   }).toBeLessThan(1);
 }
 
@@ -68,7 +68,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   });
   await expect(codeButton).toHaveAttribute("aria-pressed", "true");
   await expect(draft).toHaveCount(0);
-  await expectLeftAligned(codeButton, code);
+  await expectRightAligned(previewButton, code);
   await testInfo.attach("01-edit-code", {
     body: await page.screenshot(),
     contentType: "image/png",
@@ -81,7 +81,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   await expect(code).toBeHidden();
   await expect(draft).toBeVisible();
   await expect.poll(() => draft.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
-  await expectLeftAligned(codeButton, page.locator("figure").filter({ has: draft }));
+  await expectRightAligned(previewButton, page.locator("figure").filter({ has: draft }));
   await testInfo.attach("02-edit-preview", {
     body: await page.screenshot(),
     contentType: "image/png",
@@ -108,7 +108,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   await codeButton.click();
   await expect(saved).toHaveCount(0);
   await expect(original).toBeVisible();
-  await expectLeftAligned(codeButton, original);
+  await expectRightAligned(previewButton, original);
   expect(await original.textContent()).toBe(svg);
   await testInfo.attach("03-saved-code", {
     body: await page.screenshot(),
@@ -147,14 +147,14 @@ test("Create switches between SVG views and saves after correction", async ({ pa
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(codeButton).toHaveAttribute("aria-pressed", "true");
   await expect(preview).toHaveCount(0);
-  await expectLeftAligned(codeButton, field);
+  await expectRightAligned(previewButton, field);
   await field.fill("");
   await expect(views).toHaveCount(0);
   await field.fill(svg);
   await previewButton.click();
   await expect(preview).toBeVisible();
   await expect(field).toBeHidden();
-  await expectLeftAligned(codeButton, page.locator("figure").filter({ has: preview }));
+  await expectRightAligned(previewButton, page.locator("figure").filter({ has: preview }));
   await testInfo.attach("04-create-preview", {
     body: await page.screenshot(),
     contentType: "image/png",

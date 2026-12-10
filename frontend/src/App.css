@@ -606,6 +606,17 @@
   }
 }
 
+.diagram-field__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.diagram-field__heading h3 {
+  margin: 0;
+}
+
 .diagram-field__saved {
   display: grid;
   gap: 8px;
@@ -614,7 +625,9 @@
 .diagram-field__views {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
+  margin-inline-start: auto;
 }
 
 .diagram-field__views button {
