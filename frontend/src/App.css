@@ -606,14 +606,6 @@
   }
 }
 
-.diagram-field__heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .diagram-field__saved {
   display: grid;
   gap: 8px;

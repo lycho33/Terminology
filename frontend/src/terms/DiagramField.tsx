@@ -39,10 +39,8 @@ export function DiagramField({ id, value, onChange, disabled, issues }: DiagramF
 
   return (
     <div className="term-card__definition-editor">
-      <div className="diagram-field__heading">
-        <label className="term-card__definition-label" htmlFor={id}>Diagram</label>
-        {preview && <DiagramViewToggle view={activeView} onChange={setView} />}
-      </div>
+      <label className="term-card__definition-label" htmlFor={id}>Diagram</label>
+      {preview && <DiagramViewToggle view={activeView} onChange={setView} />}
       <textarea
         aria-describedby={messages.length ? id + "-errors" : undefined}
         aria-invalid={messages.length > 0}

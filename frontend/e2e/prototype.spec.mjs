@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { API, newName, openCreate, openEdit, readTerm, showTerm } from "./support/helpers.mjs";
+import { API, newName, openCreate, readTerm, showTerm } from "./support/helpers.mjs";
 
 test.use({ colorScheme: "light", viewport: { width: 1120, height: 1000 } });
 
@@ -22,6 +22,15 @@ const svg = `  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 188" wid
   <text x="200" y="158" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#365f57">Find the saved term and return its details</text>
 </svg>  `;
 
+async function expectLeftAligned(button, diagramView) {
+  await expect(button).toBeVisible();
+  await expect(diagramView).toBeVisible();
+  await expect.poll(async () => {
+    const [control, pane] = await Promise.all([button.boundingBox(), diagramView.boundingBox()]);
+    return Math.abs(control.x - pane.x);
+  }).toBeLessThan(1);
+}
+
 test("TermCard switches between code and preview, then saves the original SVG", async ({ page, request }, testInfo) => {
   const name = "Request flow " + randomUUID().slice(0, 8);
   const seeded = await request.post(API + "/terms/", {
@@ -30,7 +39,11 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   expect(seeded.status()).toBe(201);
   const term = await readTerm(request, name);
   await page.goto("/");
-  await openEdit(page, term);
+  await showTerm(page, term);
+  const views = page.getByRole("group", { name: "Diagram view" });
+  await expect(page.getByText("No diagram saved yet.", { exact: true })).toBeVisible();
+  await expect(views).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit " + term.name, exact: true }).click();
 
   const writes = [];
   page.on("request", (entry) => {
@@ -38,11 +51,16 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   });
   const code = page.getByRole("textbox", { name: "Diagram", exact: true });
   const draft = page.getByRole("img", { name: "Draft SVG diagram" });
-  const views = page.getByRole("group", { name: "Diagram view" });
   const codeButton = views.getByRole("button", { name: "Code", exact: true });
   const previewButton = views.getByRole("button", { name: "Preview", exact: true });
 
   await expect(code).toHaveValue("");
+  await expect(views).toHaveCount(0);
+  await testInfo.attach("00-no-controls-before-paste", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.waitForTimeout(650);
   await code.fill(svg);
   await code.evaluate((input) => {
     input.setSelectionRange(0, 0);
@@ -50,6 +68,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   });
   await expect(codeButton).toHaveAttribute("aria-pressed", "true");
   await expect(draft).toHaveCount(0);
+  await expectLeftAligned(codeButton, code);
   await testInfo.attach("01-edit-code", {
     body: await page.screenshot(),
     contentType: "image/png",
@@ -62,6 +81,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   await expect(code).toBeHidden();
   await expect(draft).toBeVisible();
   await expect.poll(() => draft.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectLeftAligned(codeButton, page.locator("figure").filter({ has: draft }));
   await testInfo.attach("02-edit-preview", {
     body: await page.screenshot(),
     contentType: "image/png",
@@ -88,6 +108,7 @@ test("TermCard switches between code and preview, then saves the original SVG", 
   await codeButton.click();
   await expect(saved).toHaveCount(0);
   await expect(original).toBeVisible();
+  await expectLeftAligned(codeButton, original);
   expect(await original.textContent()).toBe(svg);
   await testInfo.attach("03-saved-code", {
     body: await page.screenshot(),
@@ -109,6 +130,9 @@ test("Create switches between SVG views and saves after correction", async ({ pa
     if (entry.method() === "POST" && entry.url() === API + "/terms/") creates.push(entry);
   });
   const field = page.getByRole("textbox", { name: "Diagram", exact: true });
+  const views = page.getByRole("group", { name: "Diagram view" });
+  await expect(field).toHaveValue("");
+  await expect(views).toHaveCount(0);
   await field.fill('<svg xmlns="http://www.w3.org/2000/svg"><rect></svg>');
   await expect(page.getByRole("alert")).toContainText("Use complete SVG");
   await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toHaveCount(0);
@@ -117,16 +141,20 @@ test("Create switches between SVG views and saves after correction", async ({ pa
   expect(creates).toHaveLength(0);
 
   const preview = page.getByRole("img", { name: "Draft SVG diagram" });
-  const views = page.getByRole("group", { name: "Diagram view" });
   const codeButton = views.getByRole("button", { name: "Code", exact: true });
   const previewButton = views.getByRole("button", { name: "Preview", exact: true });
   await field.fill(svg);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(codeButton).toHaveAttribute("aria-pressed", "true");
   await expect(preview).toHaveCount(0);
+  await expectLeftAligned(codeButton, field);
+  await field.fill("");
+  await expect(views).toHaveCount(0);
+  await field.fill(svg);
   await previewButton.click();
   await expect(preview).toBeVisible();
   await expect(field).toBeHidden();
+  await expectLeftAligned(codeButton, page.locator("figure").filter({ has: preview }));
   await testInfo.attach("04-create-preview", {
     body: await page.screenshot(),
     contentType: "image/png",
