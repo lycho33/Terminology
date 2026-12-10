@@ -1,42 +1,40 @@
 ---
 name: feature-playbook
-description: Guide a new Terminology feature from design and a prototype demo through tests, implementation, validation, and a guided PR walkthrough.
+description: Design and build a Terminology feature through a prototype, user-led architecture, tests, implementation, validation, and a PR walkthrough.
 ---
 
 # Terminology feature playbook
 
-The lead Codex session owns the decisions, worktree, and handoffs. Read each
-stage skill as its work starts. Keep one [feature record](references/feature-record.md)
-outside the tracked product diff, or use the user's existing task record.
+The lead Codex session coordinates the worktree and handoffs. The user owns
+the workflow and architecture choices. Read each stage skill as its work
+starts. Keep one [feature record](references/feature-record.md) outside the
+tracked product diff, or use the user's existing task record.
 Record the result before moving to the next stage. Use separate agents only
 when the session authorizes delegation. The same lead can run every stage.
 
-## Design
+## Prepare
 
-1. Identify the user outcome, current behavior, and smallest useful change.
-   Read the entry point and relevant tests. Name the data that changes
-   across the UI, API, and database where applicable.
-2. Propose a design grounded in the current app. Show alternatives when they
-   change the user flow, data contract, or implementation boundaries. Explain
-   the tradeoff in terms of the feature outcome.
-3. Define observable acceptance criteria with IDs. Include applicable empty,
-   error, and recovery cases. State what must persist and what must stay the
-   same. Ask one focused question when different answers change the outcome.
-4. Record the actual base commit. For a new PR from main, use the current
-   remote main in an isolated checkout. Keep existing work separate.
+Identify the user's outcome and the current behavior. Locate the entry point
+and relevant tests. Record the actual base commit. For a new PR from main,
+use the current remote main in an isolated checkout. Preserve existing work.
+A request for only a sketch uses [Feature Prototype](../feature-prototype/SKILL.md)
+on its own.
 
 ## Run the stages in order
 
 | Stage | Instructions | Handoff |
 | --- | --- | --- |
-| Prototype | [Feature Prototype](../feature-prototype/SKILL.md) | For a visible change, show a video or screenshots tied to a prototype commit. Use the user's feedback to settle design choices that change behavior. For work without a visible flow, show the smallest observable demonstration or record why it cannot run. |
-| Test first | [TDD](../tdd/SKILL.md) | Give the Implementer the criteria, assertion locations, and failure output from the target base with the new tests applied. |
+| Prototype | [Feature Prototype](../feature-prototype/SKILL.md) | Interview the user about the exact flow or endpoint before building. Show the sketch and record the confirmed behavior and evidence. |
+| Architecture | [Architect](../architect/SKILL.md) | Draw the user's design, interview them about trade-offs, and offer at least three other designs. Record the user's choice and the scenarios it must handle. |
+| Test first | [TDD](../tdd/SKILL.md) | Test the agreed behavior and consequences of the chosen architecture. Give the Implementer the case IDs, assertion locations, and failure output from the target base with the new tests applied. |
 | Implement | [Implementer](../implementer/SKILL.md) | Give Validation the implementation head, diff, passing results, and behavior-to-assertion map. |
 | Validate | [Validation](../validation/SKILL.md) | Report checked behavior, findings, remaining gaps, and exact tested head. Return defects to Implementer. Send test gaps through TDD and rerun affected checks. |
 
-If a prototype changes an acceptance criterion, update the criterion before
-writing the test. If implementation changes the agreed behavior, return to
-design. Keep prototype code and fixtures separate from implementation commits.
+Wait for the user to choose an architecture before starting TDD. If the
+prototype or architecture choice changes the agreed workflow, settle that
+behavior before testing. If implementation exposes a material new trade-off,
+return to Architect. Keep prototype code and fixtures separate from
+implementation commits.
 
 ## Open and walk through the PR
 
