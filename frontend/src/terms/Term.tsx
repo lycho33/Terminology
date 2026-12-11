@@ -7,6 +7,7 @@ import { getTerm } from "../actions";
 import { fieldMessages, formMessages } from "../api-errors";
 import { useTermContext } from "../hooks";
 import type { DeleteModalProps, Term, UpdateFormProps } from "./types";
+import { DiagramConflictDialog } from "./DiagramConflictDialog";
 import { DiagramField, SavedDiagram } from "./DiagramField";
 import { acceptsDiagramPreview, diagramValue, svgPreview } from "./svg-preview";
 import { ValidationMessages } from "./ValidationMessages";
@@ -414,23 +415,13 @@ const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
       {saveCheck?.status === "missing" && <p role="alert">No SVG is stored for this term.</p>}
       {saveCheck?.status === "unavailable" && <p role="alert">The app could not confirm the save. Your draft is still open.</p>}
       {saveCheck?.status === "conflict" && (
-        <section className="diagram-field__conflict" aria-label="SVG conflict">
-          <p role="alert">The stored SVG differs from the one you submitted.</p>
-          <div className="diagram-field__versions">
-            <div>
-              <p>Submitted SVG</p>
-              <pre aria-label="Submitted SVG" className="diagram-field__saved-code">{saveCheck.submitted}</pre>
-            </div>
-            <div>
-              <p>Stored SVG</p>
-              <pre aria-label="Stored SVG" className="diagram-field__saved-code">{saveCheck.stored.diagram}</pre>
-            </div>
-          </div>
-          <div className="diagram-field__choices">
-            <button type="button" onClick={() => keepStoredDiagram(saveCheck.stored)}>Keep stored SVG</button>
-            <button type="button" data-primary onClick={() => saveDiagram(saveCheck.submitted)}>Save submitted SVG</button>
-          </div>
-        </section>
+        <DiagramConflictDialog
+          submitted={saveCheck.submitted}
+          stored={saveCheck.stored.diagram ?? ""}
+          onDismiss={() => setSaveCheck(null)}
+          onKeepStored={() => keepStoredDiagram(saveCheck.stored)}
+          onSaveSubmitted={() => saveDiagram(saveCheck.submitted)}
+        />
       )}
     </form>
   );

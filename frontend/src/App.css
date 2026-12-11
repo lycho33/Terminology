@@ -691,8 +691,7 @@
   overflow-wrap: anywhere;
 }
 
-.diagram-field__notice,
-.diagram-field__conflict {
+.diagram-field__notice {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
@@ -728,6 +727,56 @@
   gap: 10px;
 }
 
-.diagram-field__versions pre {
-  max-height: 9rem;
+.diagram-field__conflict {
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--panel);
+  color: var(--text-h);
+  box-shadow: var(--shadow);
+}
+
+.diagram-field__conflict::backdrop {
+  background: rgb(0 0 0 / 42%);
+}
+
+.diagram-field__conflict-body {
+  display: grid;
+  gap: 14px;
+}
+
+.term-card .diagram-field__conflict-body h3 {
+  margin: 0;
+}
+
+.diagram-field__conflict-banner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 88%, var(--accent));
+  color: var(--text-h);
+}
+
+.diagram-field__conflict-preview {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  margin: 0;
+  gap: 6px;
+}
+
+.diagram-field__conflict-preview figcaption {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.diagram-field__conflict-preview .diagram-field__preview {
+  margin-top: 0;
+  min-height: 8rem;
+}
+
+.diagram-field__conflict-actions {
+  justify-content: flex-end;
 }

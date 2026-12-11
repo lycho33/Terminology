@@ -206,7 +206,7 @@ test("name omitted SVG elements and let the user decide whether to save", async 
   await page.waitForTimeout(650);
 });
 
-for (const outcome of ["confirmed", "missing", "keep stored", "save submitted"]) {
+for (const outcome of ["confirmed", "missing", "keep stored", "save submitted", "dismiss conflict"]) {
   test(`check the saved SVG after a timeout and handle ${outcome}`, async ({ page, request }, testInfo) => {
     const name = "SVG recovery " + randomUUID().slice(0, 8);
     const storedSvg = svg.replaceAll("Term lookup", "Stored diagram");
@@ -261,16 +261,33 @@ for (const outcome of ["confirmed", "missing", "keep stored", "save submitted"])
       return;
     }
 
-    const conflict = page.getByRole("region", { name: "SVG conflict" });
+    const conflict = page.getByRole("dialog", { name: "SVG conflict" });
     await expect(conflict).toBeVisible();
-    expect(await conflict.getByLabel("Submitted SVG").textContent()).toBe(svg);
-    expect(await conflict.getByLabel("Stored SVG").textContent()).toBe(storedSvg);
-    await conflict.scrollIntoViewIfNeeded();
+    expect(await conflict.evaluate((dialog) => dialog.matches(":modal"))).toBe(true);
+    await expect(conflict).toHaveAccessibleDescription("The stored SVG differs from the one you submitted.");
+    await expect(conflict.locator("pre")).toHaveCount(0);
+    const submittedPreview = conflict.getByRole("img", { name: "Submitted SVG" });
+    const storedPreview = conflict.getByRole("img", { name: "Stored SVG" });
+    await expect.poll(() => submittedPreview.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => storedPreview.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(decodeURIComponent(await submittedPreview.getAttribute("src"))).toContain("Term lookup request flow");
+    expect(decodeURIComponent(await storedPreview.getAttribute("src"))).toContain("Stored diagram request flow");
+
+    if (outcome === "dismiss conflict") {
+      await page.keyboard.press("Escape");
+      await expect(conflict).toHaveCount(0);
+      await page.getByRole("button", { name: "Code", exact: true }).click();
+      await expect(code).toHaveValue(svg);
+      expect(writes).toHaveLength(1);
+      expect((await readTerm(request, name)).diagram).toBe(storedSvg);
+      return;
+    }
     if (outcome === "save submitted") {
       await testInfo.attach("07-svg-conflict", { body: await page.screenshot(), contentType: "image/png" });
       await page.waitForTimeout(1300);
     }
     await conflict.getByRole("button", { name: outcome === "keep stored" ? "Keep stored SVG" : "Save submitted SVG" }).click();
+    await expect(conflict).toHaveCount(0);
     await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toBeVisible();
     expect(writes).toHaveLength(outcome === "keep stored" ? 1 : 2);
     expect((await readTerm(request, name)).diagram).toBe(outcome === "keep stored" ? storedSvg : svg);
