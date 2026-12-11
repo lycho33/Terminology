@@ -173,3 +173,112 @@ test("Create switches between SVG views and saves after correction", async ({ pa
   await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toHaveCount(0);
   expect(await page.getByLabel("Original SVG code").textContent()).toBe(svg);
 });
+
+test("name omitted SVG elements and let the user decide whether to save", async ({ page, request }, testInfo) => {
+  const name = "Draft with a label " + randomUUID().slice(0, 8);
+  const incomplete = svg.replace("</svg>", '<foreignObject x="10" y="10" width="75" height="30"><div xmlns="http://www.w3.org/1999/xhtml">Embedded label</div></foreignObject></svg>');
+  const writes = [];
+  page.on("request", (entry) => {
+    if (entry.method() === "POST" && entry.url() === API + "/terms/") writes.push(entry);
+  });
+  await page.goto("/");
+  await openCreate(page, name);
+  const code = page.getByRole("textbox", { name: "Diagram", exact: true });
+  await code.fill(incomplete);
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toBeVisible();
+  await expect(page.getByText(/Preview is incomplete/).filter({ hasText: "<foreignObject>" })).toBeVisible();
+  await testInfo.attach("05-incomplete-preview", { body: await page.screenshot(), contentType: "image/png" });
+  await page.waitForTimeout(1300);
+  await page.getByRole("button", { name: "Paste a different SVG" }).click();
+  await expect(code).toHaveValue(incomplete);
+  await expect(code).toBeFocused();
+  expect(writes).toHaveLength(0);
+
+  await code.fill(svg);
+  await expect(page.getByText(/Preview is incomplete/)).toHaveCount(0);
+  await code.fill(incomplete);
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Save original SVG" }).click();
+  await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect((await readTerm(request, name)).diagram).toBe(incomplete);
+  await page.waitForTimeout(650);
+});
+
+for (const outcome of ["confirmed", "missing", "keep stored", "save submitted"]) {
+  test(`check the saved SVG after a timeout and handle ${outcome}`, async ({ page, request }, testInfo) => {
+    const name = "SVG recovery " + randomUUID().slice(0, 8);
+    const storedSvg = svg.replaceAll("Term lookup", "Stored diagram");
+    const created = await request.post(API + "/terms/", {
+      data: { name, diagram: outcome === "missing" ? "" : storedSvg },
+    });
+    expect(created.status()).toBe(201);
+    const term = await readTerm(request, name);
+    const writes = [];
+    let recoveryReads = 0;
+    await page.goto("/");
+    await showTerm(page, term);
+    await page.getByRole("button", { name: "Edit " + term.name, exact: true }).click();
+    await page.route((url) => url.origin === API && url.pathname === "/terms/" + encodeURIComponent(term.name), async (route) => {
+      if (route.request().method() === "PATCH") {
+        writes.push(route.request().postDataJSON());
+        if (writes.length === 1) {
+          if (outcome === "confirmed") {
+            const committed = await route.fetch();
+            expect(committed.ok()).toBe(true);
+          }
+          await route.abort("timedout");
+          return;
+        }
+      } else if (route.request().method() === "GET" && writes.length) {
+        recoveryReads++;
+      }
+      await route.continue();
+    });
+
+    const code = page.getByRole("textbox", { name: "Diagram", exact: true });
+    await code.fill(svg);
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect(page.getByRole("img", { name: "Draft SVG diagram" })).toBeVisible();
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await expect.poll(() => recoveryReads).toBeGreaterThan(0);
+    expect(writes[0]).toEqual({ diagram: svg });
+
+    if (outcome === "confirmed") {
+      await expect(page.getByText("SVG save confirmed.", { exact: true })).toBeVisible();
+      expect(writes).toHaveLength(1);
+      expect((await readTerm(request, name)).diagram).toBe(svg);
+      await testInfo.attach("06-save-confirmed", { body: await page.screenshot(), contentType: "image/png" });
+      return;
+    }
+    if (outcome === "missing") {
+      await expect(page.getByRole("alert")).toHaveText("No SVG is stored for this term.");
+      await page.getByRole("button", { name: "Code", exact: true }).click();
+      await expect(code).toHaveValue(svg);
+      expect(writes).toHaveLength(1);
+      expect((await readTerm(request, name)).diagram).toBe("");
+      return;
+    }
+
+    const conflict = page.getByRole("region", { name: "SVG conflict" });
+    await expect(conflict).toBeVisible();
+    expect(await conflict.getByLabel("Submitted SVG").textContent()).toBe(svg);
+    expect(await conflict.getByLabel("Stored SVG").textContent()).toBe(storedSvg);
+    await conflict.scrollIntoViewIfNeeded();
+    if (outcome === "save submitted") {
+      await testInfo.attach("07-svg-conflict", { body: await page.screenshot(), contentType: "image/png" });
+      await page.waitForTimeout(1300);
+    }
+    await conflict.getByRole("button", { name: outcome === "keep stored" ? "Keep stored SVG" : "Save submitted SVG" }).click();
+    await expect(page.getByRole("img", { name: "Saved SVG diagram" })).toBeVisible();
+    expect(writes).toHaveLength(outcome === "keep stored" ? 1 : 2);
+    expect((await readTerm(request, name)).diagram).toBe(outcome === "keep stored" ? storedSvg : svg);
+    if (outcome === "save submitted") {
+      const repeated = await request.patch(API + "/terms/" + encodeURIComponent(name), { data: { diagram: svg } });
+      expect(repeated.ok()).toBe(true);
+      expect((await readTerm(request, name)).diagram).toBe(svg);
+      await page.waitForTimeout(650);
+    }
+  });
+}

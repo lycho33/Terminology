@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiMinus } from "react-icons/fi";
 import { MdAdd, MdOutlineEdit } from "react-icons/md";
 import { VscChromeClose } from "react-icons/vsc";
+import { getTerm } from "../actions";
 import { fieldMessages, formMessages } from "../api-errors";
 import { useTermContext } from "../hooks";
-import type { DeleteModalProps, UpdateFormProps } from "./types";
+import type { DeleteModalProps, Term, UpdateFormProps } from "./types";
 import { DiagramField, SavedDiagram } from "./DiagramField";
-import { diagramValue } from "./svg-preview";
+import { acceptsDiagramPreview, diagramValue, svgPreview } from "./svg-preview";
 import { ValidationMessages } from "./ValidationMessages";
 
 export const TermSearchForm = () => {
@@ -84,6 +86,7 @@ export const CreateTermForm = () => {
   const [newTerm, setNewTerm] = useState<string>("");
   const [newDefinition, setNewDefinition] = useState<string>("");
   const [newDiagram, setNewDiagram] = useState<string>("");
+  const preview = useMemo(() => svgPreview(newDiagram), [newDiagram]);
 
   const handleTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewTerm(e.target.value);
@@ -104,6 +107,7 @@ export const CreateTermForm = () => {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (create.isPending || !acceptsDiagramPreview(e, preview)) return;
     const nextTerm = newTerm.trim();
     const nextDefinition = newDefinition.trim();
     const nextDiagram = diagramValue(newDiagram);
@@ -179,6 +183,7 @@ export const CreateTermForm = () => {
         <DiagramField
           id="create-diagram"
           value={newDiagram}
+          preview={preview}
           onChange={handleDiagramChange}
           disabled={create.isPending}
           issues={fieldMessages(create.issues, "diagram")}
@@ -191,7 +196,7 @@ export const CreateTermForm = () => {
         <button
           className="term-card__update-button"
           type="submit"
-          disabled={create.isPending}
+          disabled={create.isPending || Boolean(preview?.omittedElements.length)}
         >
           {create.isPending ? "Creating..." : "Create"}
         </button>
@@ -200,15 +205,23 @@ export const CreateTermForm = () => {
   );
 };
 
-const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
+type SaveCheck =
+  | { status: "checking" | "missing" | "unavailable" }
+  | { status: "conflict"; submitted: string; stored: Term };
+
+const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
   const { term } = useTermContext();
   const { name, get, setTerm, update } = term;
+  const queryClient = useQueryClient();
+  const [saveCheck, setSaveCheck] = useState<SaveCheck | null>(null);
+  const isBusy = update.isPending || saveCheck?.status === "checking";
 
   const [newTerm, setNewTerm] = useState<string>(name);
   const [newDefinition, setNewDefinition] = useState<string | undefined>(
     get.term?.definition ?? "",
   );
   const [newDiagram, setNewDiagram] = useState(get.term?.diagram ?? "");
+  const preview = useMemo(() => svgPreview(newDiagram), [newDiagram]);
   const inputRef = useRef<HTMLInputElement>(null); // refers to the input field
 
   useEffect(() => {
@@ -224,6 +237,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
 
   const handleTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewTerm(e.target.value);
+    setSaveCheck(null);
     update.resetUpdateSuccess();
   };
 
@@ -231,19 +245,69 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
     e: React.ChangeEvent<HTMLTextAreaElement>,
   ) => {
     setNewDefinition(e.target.value);
+    setSaveCheck(null);
     update.resetUpdateSuccess();
   };
 
   const handleDiagramChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setNewDiagram(e.target.value);
+    setSaveCheck(null);
     update.resetUpdateSuccess();
   };
 
+  function finishUpdate(nextTerm: string) {
+    setTerm(nextTerm);
+    onEditMode(false);
+    update.resetUpdateSuccess();
+  }
+
+  async function checkSavedDiagram(source: string) {
+    setSaveCheck({ status: "checking" });
+    update.resetUpdateSuccess();
+    try {
+      const stored = await getTerm(name, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (stored.diagram === source) {
+        queryClient.setQueryData(["term", name], stored);
+        onSaveConfirmed(stored.id);
+        finishUpdate(name);
+      } else if (!stored.diagram) {
+        setSaveCheck({ status: "missing" });
+      } else {
+        setSaveCheck({ status: "conflict", submitted: source, stored });
+      }
+    } catch {
+      setSaveCheck({ status: "unavailable" });
+    }
+  }
+
+  function saveDiagram(source: string) {
+    setSaveCheck(null);
+    update.updateTerm(
+      { term: name, diagram: source, confirmDiagramOnTimeout: true },
+      {
+        onSuccess: () => finishUpdate(name),
+        onError: (error) => {
+          if (error instanceof TypeError || error.name === "TimeoutError") {
+            void checkSavedDiagram(source);
+          }
+        },
+      },
+    );
+  }
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBusy || saveCheck?.status === "conflict" || !acceptsDiagramPreview(e, preview)) return;
     const nextTerm = newTerm.trim();
     const nextDefinition = newDefinition?.trim();
     const nextDiagram = diagramValue(newDiagram);
+    if (preview && nextTerm === name && nextDefinition === (get.term?.definition ?? "")) {
+      saveDiagram(nextDiagram);
+      return;
+    }
 
     update.updateTerm(
       {
@@ -252,15 +316,14 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
         definition: nextDefinition,
         diagram: nextDiagram,
       },
-      {
-        onSuccess: () => {
-          setTerm(nextTerm);
-          onEditMode(false);
-          update.resetUpdateSuccess();
-        },
-      },
+      { onSuccess: () => finishUpdate(nextTerm) },
     );
   };
+
+  function keepStoredDiagram(stored: Term) {
+    queryClient.setQueryData(["term", name], stored);
+    finishUpdate(name);
+  }
 
   const handleCancelUpdate = () => {
     update.resetUpdateSuccess();
@@ -280,7 +343,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
             name="term"
             value={newTerm}
             onChange={handleTermChange}
-            disabled={update.isPending}
+            disabled={isBusy}
             aria-invalid={fieldMessages(update.issues, "name").length > 0}
             aria-describedby={
               fieldMessages(update.issues, "name").length > 0
@@ -297,7 +360,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
         <button
           className="term-card__update-button"
           type="submit"
-          disabled={update.isPending}
+          disabled={isBusy || saveCheck?.status === "conflict" || Boolean(preview?.omittedElements.length)}
         >
           {update.isPending ? "Updating..." : "Update"}
         </button>
@@ -306,7 +369,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           className="term-card__icon-button"
           type="button"
           onClick={handleCancelUpdate}
-          disabled={update.isPending}
+          disabled={isBusy}
         >
           <VscChromeClose aria-hidden="true" />
         </button>
@@ -324,7 +387,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           name="definition"
           value={newDefinition}
           onChange={handleDefinitionChange}
-          disabled={update.isPending}
+          disabled={isBusy}
           aria-invalid={fieldMessages(update.issues, "definition").length > 0}
           aria-describedby={
             fieldMessages(update.issues, "definition").length > 0
@@ -342,10 +405,33 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
       <DiagramField
         id="update-diagram"
         value={newDiagram}
+        preview={preview}
         onChange={handleDiagramChange}
-        disabled={update.isPending}
+        disabled={isBusy}
         issues={fieldMessages(update.issues, "diagram")}
       />
+      {saveCheck?.status === "checking" && <p role="status">Checking the saved SVG…</p>}
+      {saveCheck?.status === "missing" && <p role="alert">No SVG is stored for this term.</p>}
+      {saveCheck?.status === "unavailable" && <p role="alert">The app could not confirm the save. Your draft is still open.</p>}
+      {saveCheck?.status === "conflict" && (
+        <section className="diagram-field__conflict" aria-label="SVG conflict">
+          <p role="alert">The stored SVG differs from the one you submitted.</p>
+          <div className="diagram-field__versions">
+            <div>
+              <p>Submitted SVG</p>
+              <pre aria-label="Submitted SVG" className="diagram-field__saved-code">{saveCheck.submitted}</pre>
+            </div>
+            <div>
+              <p>Stored SVG</p>
+              <pre aria-label="Stored SVG" className="diagram-field__saved-code">{saveCheck.stored.diagram}</pre>
+            </div>
+          </div>
+          <div className="diagram-field__choices">
+            <button type="button" onClick={() => keepStoredDiagram(saveCheck.stored)}>Keep stored SVG</button>
+            <button type="button" data-primary onClick={() => saveDiagram(saveCheck.submitted)}>Save submitted SVG</button>
+          </div>
+        </section>
+      )}
     </form>
   );
 };
@@ -488,6 +574,7 @@ export const TermCard = () => {
     deleteTermById;
 
   const [isEdit, setIsEdit] = useState<boolean>(false);
+  const [confirmedSvgTerm, setConfirmedSvgTerm] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
 
   const handleDeleteTerm = (term_id: string) => {
@@ -510,6 +597,7 @@ export const TermCard = () => {
   };
 
   const handleOpenEdit = () => {
+    setConfirmedSvgTerm(null);
     update.resetUpdateSuccess();
     setIsEdit(true);
   };
@@ -552,7 +640,7 @@ export const TermCard = () => {
     );
   }
 
-  if (name.length == 0 || !get.term) {
+  if (name.length == 0 || !dataTerm) {
     return null;
   }
 
@@ -564,7 +652,7 @@ export const TermCard = () => {
           <span>Glossary</span>
         </div>
         {isEdit && !update.isSuccess ? (
-          <UpdateTermForm onEditMode={setIsEdit} />
+          <UpdateTermForm onEditMode={setIsEdit} onSaveConfirmed={setConfirmedSvgTerm} />
         ) : (
           <>
             <div className="term-card__title-row">
@@ -594,7 +682,8 @@ export const TermCard = () => {
             </div>
 
             <div className="term-card__section">
-              <SavedDiagram value={dataTerm?.diagram} />
+              {confirmedSvgTerm === dataTerm.id && <p role="status">SVG save confirmed.</p>}
+              <SavedDiagram value={dataTerm.diagram} />
             </div>
           </>
         )}

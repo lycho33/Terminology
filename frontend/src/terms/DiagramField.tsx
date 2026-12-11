@@ -1,5 +1,5 @@
-import { useMemo, useState, type ChangeEvent } from "react";
-import { isSvgSource, svgPreview } from "./svg-preview";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { isSvgSource, saveOriginal, svgPreview, type SvgPreview } from "./svg-preview";
 import { ValidationMessages } from "./ValidationMessages";
 
 type DiagramView = "code" | "preview";
@@ -20,22 +20,37 @@ function DiagramViewToggle({ view, onChange }: {
   );
 }
 
+function PreviewWarning({ tags }: { tags: string[] }) {
+  return (
+    <p role="status">
+      Preview is incomplete. Omitted elements{" "}
+      <code>{tags.map((tag) => "<" + tag + ">").join(", ")}</code>
+    </p>
+  );
+}
+
 type DiagramFieldProps = {
   id: string;
   value: string;
+  preview: SvgPreview | null;
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
   disabled: boolean;
   issues: string[];
 };
 
-export function DiagramField({ id, value, onChange, disabled, issues }: DiagramFieldProps) {
+export function DiagramField({ id, value, preview, onChange, disabled, issues }: DiagramFieldProps) {
   const [view, setView] = useState<DiagramView>("code");
-  const preview = useMemo(() => svgPreview(value), [value]);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const activeView = preview ? view : "code";
   const error = isSvgSource(value) && !preview
     ? "Use complete SVG with an SVG namespace, no document type, and at most 100,000 characters."
     : "";
   const messages = error ? [error, ...issues] : issues;
+
+  function pasteDifferentSvg() {
+    setView("code");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
 
   return (
     <div className="term-card__definition-editor">
@@ -53,15 +68,27 @@ export function DiagramField({ id, value, onChange, disabled, issues }: DiagramF
         name="diagram"
         onChange={onChange}
         placeholder="Paste SVG code or enter diagram text."
-        ref={(input) => { input?.setCustomValidity(error); }}
+        ref={(input) => {
+          inputRef.current = input;
+          input?.setCustomValidity(error);
+        }}
         rows={preview ? 8 : 3}
         spellCheck={false}
         value={value}
       />
       {activeView === "preview" && preview && (
         <figure className="diagram-field__preview">
-          <img alt="Draft SVG diagram" src={preview} />
+          <img alt="Draft SVG diagram" src={preview.image} />
         </figure>
+      )}
+      {preview && preview.omittedElements.length > 0 && (
+        <div className="diagram-field__notice">
+          <PreviewWarning tags={preview.omittedElements} />
+          <div className="diagram-field__choices">
+            <button type="button" onClick={pasteDifferentSvg} disabled={disabled}>Paste a different SVG</button>
+            <button type="submit" value={saveOriginal} disabled={disabled}>Save original SVG</button>
+          </div>
+        </div>
       )}
       <ValidationMessages id={id + "-errors"} messages={messages} />
     </div>
@@ -79,9 +106,12 @@ export function SavedDiagram({ value }: { value: string | null | undefined }) {
       </div>
       {preview ? (
         view === "preview" ? (
-          <figure className="diagram-field__preview">
-            <img alt="Saved SVG diagram" src={preview} />
-          </figure>
+          <>
+            <figure className="diagram-field__preview">
+              <img alt="Saved SVG diagram" src={preview.image} />
+            </figure>
+            {preview.omittedElements.length > 0 && <PreviewWarning tags={preview.omittedElements} />}
+          </>
         ) : (
           <pre aria-label="Original SVG code" className="diagram-field__saved-code">{value}</pre>
         )

@@ -40,7 +40,8 @@ export const useSearchTerm = (
 
 export type UpdateTermInput = {
   term: string;
-  newTerm: string;
+  newTerm?: string;
+  confirmDiagramOnTimeout?: boolean;
   definition?: string;
   diagram?: string;
 };
@@ -50,8 +51,8 @@ export const useUpdateTerm = () => {
 
   return useMutation({
     mutationFn: (term: UpdateTermInput) => updateTerm(term),
-    onSuccess: (_response, { newTerm }) => {
-      void queryClient.invalidateQueries({ queryKey: ["term", newTerm] });
+    onSuccess: (_response, { term, newTerm }) => {
+      void queryClient.invalidateQueries({ queryKey: ["term", newTerm ?? term] });
       void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
   });

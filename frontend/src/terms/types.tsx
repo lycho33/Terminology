@@ -7,6 +7,7 @@ export type Term = {
 export type CreateTermInput = Omit<Term, "id">;
 export type UpdateFormProps = {
   onEditMode: (isEdit: boolean) => void;
+  onSaveConfirmed: (termId: string) => void;
 };
 
 export type CreateFormProps = {

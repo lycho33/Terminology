@@ -46,9 +46,10 @@ export const searchTerms = async (
 };
 
 // https://tanstack.com/query/latest/docs/framework/react/quick-start
-export const getTerm = async (termName: string): Promise<Term> => {
+export const getTerm = async (termName: string, options?: RequestInit): Promise<Term> => {
   const response = await fetch(
     `http://localhost:8000/terms/${encodeURIComponent(termName)}`,
+    options,
   );
 
   if (!response.ok) {

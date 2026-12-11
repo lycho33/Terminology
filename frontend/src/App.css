@@ -690,3 +690,44 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.diagram-field__notice,
+.diagram-field__conflict {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.diagram-field__choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diagram-field__choices button {
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 5px 10px;
+}
+
+.diagram-field__choices button[type="submit"],
+.diagram-field__choices button[data-primary] {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.diagram-field__versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 10px;
+}
+
+.diagram-field__versions pre {
+  max-height: 9rem;
+}
