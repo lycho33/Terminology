@@ -8,8 +8,9 @@ description: Write and run Terminology tests before implementation for agreed be
 Start from the recorded implementation base with the agreed criteria. For a
 feature-playbook run, use the [Architect](../architect/SKILL.md) handoff and
 the shared [feature record](../feature-playbook/references/feature-record.md).
-If the user has yet to choose a design, wait for their choice. For a standalone
-TDD request or validation follow-up, use the agreed criteria from that task.
+Start after the user chooses a design and approves the second Feature
+Prototype pass. For a standalone TDD request or validation follow-up, use the
+agreed criteria from that task.
 
 Read existing tests. Choose the smallest test boundary that proves each case.
 Use frontend unit tests for local logic, API tests for contracts, and the

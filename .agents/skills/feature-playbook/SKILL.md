@@ -20,21 +20,44 @@ use the current remote main in an isolated checkout. Preserve existing work.
 A request for only a sketch uses [Feature Prototype](../feature-prototype/SKILL.md)
 on its own.
 
-## Run the stages in order
+## Prototype and architecture loop
+
+Run **Feature Prototype → Architect → Feature Prototype** before test-first
+work. The user can give feedback, change direction, or pause during any
+step. State the current step. When the user interjects, acknowledge the
+direction, update the feature record, and use it for the next action.
+
+1. **Feature Prototype.** Use [Feature Prototype](../feature-prototype/SKILL.md)
+   to establish the exact workflow or endpoint and show a sketch. Let the
+   user revise the behavior or direct the session to continue to Architect.
+2. **Architect.** Use [Architect](../architect/SKILL.md) to draw the user's design,
+   explore trade-offs, and offer alternatives. The user can revise their
+   design during this step. Record their choice and hand it back to Feature
+   Prototype.
+3. **Feature Prototype again.** Show the chosen design in a second prototype
+   pass. Show the agreed flow and the results or edge cases that matter to the
+   choice. Let the user review or revise it before TDD, including when the
+   chosen design keeps the original flow.
+
+Within a step, act on feedback that fits its scope. If second-pass feedback
+changes an architecture decision, return to Architect with that decision and
+then run Feature Prototype again. For a change to the sketch alone, revise
+the prototype in place. Carry forward confirmed decisions. Wait at each
+handoff for the user's direction, using any instruction they already gave to
+continue. Record the user's approval of the second pass before moving to TDD.
+A request limited to this loop ends at its prototype review.
+
+## Continue to delivery
 
 | Stage | Instructions | Handoff |
 | --- | --- | --- |
-| Prototype | [Feature Prototype](../feature-prototype/SKILL.md) | Interview the user about the exact flow or endpoint before building. Show the sketch and record the confirmed behavior and evidence. |
-| Architecture | [Architect](../architect/SKILL.md) | Draw the user's design, interview them about trade-offs, and offer at least three other designs. Record the user's choice and the scenarios it must handle. |
-| Test first | [TDD](../tdd/SKILL.md) | Test the agreed behavior and consequences of the chosen architecture. Give the Implementer the case IDs, assertion locations, and failure output from the target base with the new tests applied. |
+| Test first | [TDD](../tdd/SKILL.md) | Test the approved behavior and consequences of the chosen architecture. Give the Implementer the case IDs, assertion locations, and failure output from the target base with the new tests applied. |
 | Implement | [Implementer](../implementer/SKILL.md) | Give Validation the implementation head, diff, passing results, and behavior-to-assertion map. |
 | Validate | [Validation](../validation/SKILL.md) | Report checked behavior, findings, remaining gaps, and exact tested head. Return defects to Implementer. Send test gaps through TDD and rerun affected checks. |
 
-Wait for the user to choose an architecture before starting TDD. If the
-prototype or architecture choice changes the agreed workflow, settle that
-behavior before testing. If implementation exposes a material new trade-off,
-return to Architect. Keep prototype code and fixtures separate from
-implementation commits.
+If implementation exposes a material new trade-off, return to Architect and
+review the affected behavior in Feature Prototype. Keep prototype code and
+fixtures separate from implementation commits.
 
 ## Open and walk through the PR
 

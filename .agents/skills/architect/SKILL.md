@@ -31,19 +31,19 @@ discussion.
    each piece of state. Use the same concrete scenario across the options.
    Explain the benefits, costs, and failure behavior of each viable design.
    Show how each handles the edge cases raised in the discussion.
-2. Ask the user to choose a design or specify a combination. Wait for that
-   choice before starting TDD. Record the chosen boundaries, interfaces,
-   state owners, and diagram. State the trade-offs the user accepted and what
-   a caller should observe for each agreed edge case.
+2. Ask the user to choose a design or specify a combination. Wait for their
+   choice and incorporate feedback as they give it. Record the chosen
+   boundaries, interfaces, state owners, and diagram. State the trade-offs
+   the user accepted and what a caller should observe for each agreed edge case.
 3. For each selected design guarantee and agreed edge case, record a stable
    case ID, setup, action or injected failure, expected result, and expected
-   side effects. Record unresolved choices separately. If the selected design
-   changes user-visible behavior from the sketch, confirm the changed
-   behavior with the user through [Feature Prototype](../feature-prototype/SKILL.md)
-   before writing its tests. Resume from the recorded choice. Reopen the choice
-   only if the feedback changes a trade-off that matters to that design.
-4. Hand the record to [TDD](../tdd/SKILL.md). Start from the implementation
-   base. Return to the user if implementation reveals a material trade-off
-   that changes an agreed behavior or boundary.
+   side effects. Record unresolved choices separately.
+4. In the feature playbook, always hand the chosen design, cases, and open
+   decisions back to [Feature Prototype](../feature-prototype/SKILL.md) for
+   its second pass. Wait for the user's direction at the handoff. Once the
+   user approves the second pass, give the approved behavior and cases to
+   [TDD](../tdd/SKILL.md). If the second pass sends back a material
+   architecture decision, resume from the recorded design and revisit that
+   decision. Then hand the revised design back to Feature Prototype.
 
 Inspired by the [Pstack Architect skill](https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md).

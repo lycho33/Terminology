@@ -124,6 +124,7 @@ and the diagram of the real application and temporary test database.
 
 In Codex, ask `Use $feature-playbook to design and build <feature>`. The
 [Terminology feature playbook](.agents/skills/feature-playbook/SKILL.md)
-starts with an interview and prototype sketch. You propose the architecture,
-discuss trade-offs, and choose a design before the test-first stage. The
-playbook then guides implementation, validation, and the PR walkthrough.
+starts with a prototype, goes through architecture, and returns to the
+prototype for a view of your chosen design. You can steer each step. The
+playbook moves to test-first work after you approve the second prototype
+pass, then guides implementation, validation, and the PR walkthrough.

@@ -8,10 +8,13 @@ changes. Use commit permalinks for shared evidence.
 - Base branch and commit
 - Agreed workflow or endpoint example, with the initial state, action or
   request, response or visible outcome, and expected state changes
-- Prototype commit, evidence links, simulated boundaries, and user feedback
+- Current loop step and the user's latest direction
+- First prototype evidence, simulated boundaries, and user feedback
 - The user's design diagram and assumptions
 - Architecture options, selected design and diagram, data and state owners,
   interfaces, source references, and the trade-offs the user accepted
+- Second prototype evidence and the user's approval or requested revision
+- Prototype commits where applicable
 - Open decisions and implementation branch, PR, and exact validation head
 
 | Case ID | Behavior or architecture decision | Starting data | Action or fault | Expected result and side effects |

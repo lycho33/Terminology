@@ -7,6 +7,10 @@ description: Interview the user about a Terminology workflow or endpoint, then s
 
 ## Interview before building
 
+State which prototype pass is underway. The user can steer the flow,
+examples, or scope during either pass. Use previously confirmed behavior as
+the starting point when returning from Architect.
+
 Read the relevant entry point and tests. Show the user the current behavior
 only where it helps them explain what should change. Ask one concrete question
 at a time and wait for the answer. Use the answers to specify an example the
@@ -60,13 +64,23 @@ commit and state where it ran.
 E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/prototype\.spec\.mjs$'
 ```
 
-Show the user the sketch. Ask about any remaining decision that changes the
-flow or endpoint behavior. Update the sketch when the user's feedback changes
-a material step or outcome. Record the scenario, base, evidence, and agreed
-behavior. Include the prototype commit when there is one.
+## Review and hand off
 
-In the feature playbook, hand the reviewed sketch and behavior to
-[Architect](../architect/SKILL.md). If Architect sent back a specific behavior
-to confirm, return that result to the existing architecture discussion. For a
-prototype-only request, finish with the sketch and its evidence. Keep its
-branch separate from the implementation.
+Show the user the sketch and ask about any remaining decision that changes
+the flow or endpoint behavior. Update the sketch if their feedback changes
+a step or outcome. Record the scenario, base, evidence, and agreed behavior.
+Include the prototype commit when there is one.
+
+- **First pass.** Wait for the user's direction after showing the sketch. In
+  the feature playbook, hand the reviewed behavior to [Architect](../architect/SKILL.md).
+  For a prototype-only request, finish with the sketch and its evidence.
+- **Second pass after Architect.** Use the user's chosen design and cases.
+  Show how the chosen design behaves, including a relevant edge case from
+  the interview. Reuse a recording that already shows the agreed behavior
+  and add evidence for any new case. Show this second pass even when the
+  visible flow stays the same. Revise it based on the user's feedback.
+  Return to Architect if the feedback changes an architecture decision.
+  Wait for the user's approval before handing the record to TDD in the full
+  playbook.
+
+Keep the prototype branch separate from implementation.
