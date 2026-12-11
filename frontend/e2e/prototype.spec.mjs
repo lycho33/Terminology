@@ -295,10 +295,11 @@ for (const outcome of ["confirmed", "missing", "keep stored", "save submitted", 
       return;
     }
     if (outcome === "save submitted") {
-      const submittedCard = conflict.locator("label").filter({ has: submittedChoice });
-      const normalBorder = await submittedCard.evaluate((card) => card.ownerDocument.defaultView.getComputedStyle(card).borderColor);
+      const borderColor = () => submittedChoice.evaluate((radio) =>
+        radio.ownerDocument.defaultView.getComputedStyle(radio.closest("label")).borderColor);
+      const normalBorder = await borderColor();
       await submittedPreview.hover();
-      await expect.poll(() => submittedCard.evaluate((card) => card.ownerDocument.defaultView.getComputedStyle(card).borderColor)).not.toBe(normalBorder);
+      await expect.poll(borderColor).not.toBe(normalBorder);
       await expect(save).toHaveCount(0);
       await testInfo.attach("07-svg-conflict-hover", { body: await page.screenshot(), contentType: "image/png" });
       await page.waitForTimeout(900);
