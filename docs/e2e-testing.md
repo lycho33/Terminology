@@ -119,9 +119,8 @@ container name in `last-run.json` to inspect and remove only that test instance.
 The `CRUD E2E` workflow runs on pull requests and manual dispatch. One job runs
 existing Python/frontend tests, build and lint checks, then both E2E browsers.
 The existing opt-in Python database test is skipped in the unit-test step; the
-E2E suite performs the live database checks. Reports and logs are uploaded only
-when the job fails and are retained for 5 days. Successful jobs do not upload
-artifacts.
+E2E suite performs the live database checks. For a standard CI run, reports
+and logs are uploaded only when the job fails and are retained for 5 days.
 
 ### Open a CI report
 
@@ -146,3 +145,24 @@ Replace the example path with the extracted `run-*` folder's `report` directory.
 GitHub stores the artifact for 5 days. Download it before it expires if you need
 to keep it longer. If setup fails before Playwright generates a report, the
 upload step warns that no report exists. Check that run's job logs.
+
+## Record a prototype
+
+For a feature walkthrough, add `frontend/e2e/prototype.spec.mjs` on a
+disposable branch under `codex/prototype/`. A push to that branch starts
+the **CRUD E2E** workflow in capture mode. It runs the scenario in Chromium
+against the temporary stack on a GitHub-hosted runner. This mode skips the
+full CI checks and keeps successful screenshots, videos, and traces as well
+as failure evidence. Pull request runs and standard manual runs still use
+the full suite.
+
+Download the `feature-prototype-*` artifact from the run. It includes the
+Playwright report and files under `test-results/`. Confirm that the run used
+the prototype commit. Artifacts expire after 5 days.
+
+For local capture, set `E2E_CAPTURE=1` and pass the same scenario through the
+wrapper. Use one spec to keep the evidence focused.
+
+```sh
+E2E_CAPTURE=1 npm run test:e2e --prefix frontend -- --project=chromium 'e2e/prototype\.spec\.mjs$'
+```
