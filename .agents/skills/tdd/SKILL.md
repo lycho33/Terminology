@@ -36,6 +36,38 @@ isolated Playwright stack for user flows and persisted state.
 - Keep the tests separate from the prototype and do not weaken them to fit
   implementation. Send an ambiguous expected outcome to the lead.
 
-Give the Implementer the case-to-assertion map, test patch, exact links, command,
-selected case, and observed result. Record tests that could not run as
-unverified. Use the [E2E guide](../../../docs/e2e-testing.md) for browser tests.
+## Test report
+
+Show the report before implementation. Give the report and test patch to the
+Implementer. Start with the branch, base commit, test command, and counts.
+Use these headings, in this order:
+
+```markdown
+## Main expected behavior
+
+### E2E
+
+### Unit
+
+## Edge cases
+
+### E2E
+
+### Unit
+```
+
+Under each heading, list the cases using **Case**, **Assertions**, and
+**Observed result**. Link each case to its assertions in the test source.
+Include the starting state or action when needed to make an assertion clear.
+Say what the test compares, such as the exact stored value, response status,
+rendered output, or number of writes. Include only checks present in the test.
+Identify the test boundary when it matters, such as a browser flow or a direct
+API call against a live database. If a section has no tests, say so.
+
+For a test that fails on the base, give the first failed assertion and say
+whether it is the expected test-first failure or an unrelated failure.
+A failure can stop the test before it reaches later assertions. Record tests
+that already pass and tests that could not run. If a prototype or another
+revision was tested, report that result separately with its revision, command,
+and evidence. Link the run results, or record the blocker when no run is
+available. Use the [E2E guide](../../../docs/e2e-testing.md) for browser tests.
