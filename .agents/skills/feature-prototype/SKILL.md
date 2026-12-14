@@ -24,7 +24,7 @@ only the prototype and its scenario. Push a dedicated branch under
 mode. The prototype branch must contain the capture workflow from main.
 
 ```sh
-git push origin HEAD:refs/heads/codex/prototype/<feature-name>
+git push origin HEAD:refs/heads/prototype/<feature-name>
 gh run list --workflow e2e.yml --commit <prototype-sha> --event push
 gh run download <run-id> --pattern 'feature-prototype-*' --dir <output-dir>
 ```
