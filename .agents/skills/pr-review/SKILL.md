@@ -26,3 +26,22 @@ record. Mark inferred reasons and keep uncovered behaviors visible.
    and present the evidence. Keep experiments in the review worktree. Use
    the reviewed diff for inline anchors. Let the user preview and explicitly
    send GitHub comments.
+5. When authorized to update the PR description, embed feature media as
+   described below.
+
+## Embed feature media in the PR description
+
+- Use screenshots or short recordings of the actual feature at the reviewed
+  commit. Reuse walkthrough captures that show what the user sees. Select the
+  steps that explain the change, and give each image alt text and a short caption.
+  Use only fixture data or other data approved for the PR audience.
+- Upload local captures through an authorized GitHub attachment tool or the PR
+  description editor. If a capture already has a stable URL that the PR audience
+  can access, use it directly. Embed screenshots as Markdown images and use
+  GitHub's inline player for supported videos. Use a screenshot if a video only
+  renders as a link.
+- Keep the rest of the description. Save the update, then reopen the PR and check
+  that the images load or the video plays in the description. If there is no
+  suitable capture or GitHub cannot host or render it with the available access,
+  report what is missing and provide an available link as a fallback. An archive
+  or local file link does not count as embedded media.
