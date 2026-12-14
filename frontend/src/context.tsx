@@ -12,7 +12,7 @@ export type CreateStatusEnum =
 
 type MutationCallbacks = {
   onSuccess: () => void;
-  onError?: () => void;
+  onError?: (error: Error) => void;
 };
 
 export type TermContextValue = {

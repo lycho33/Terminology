@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiMinus } from "react-icons/fi";
 import { MdAdd, MdOutlineEdit } from "react-icons/md";
 import { VscChromeClose } from "react-icons/vsc";
+import { getTerm } from "../actions";
 import { fieldMessages, formMessages } from "../api-errors";
-import { useTermContext } from "../hooks";
-import type { DeleteModalProps, UpdateFormProps } from "./types";
+import { termQueryKey, useTermContext } from "../hooks";
+import { DiagramConflictDialog } from "./DiagramConflictDialog";
+import { DiagramField, SavedDiagram } from "./DiagramField";
+import { canSaveDiagram, readDiagramDraft } from "./svg-preview";
+import type { DeleteModalProps, Term, UpdateFormProps } from "./types";
 import { ValidationMessages } from "./ValidationMessages";
 
 export const TermSearchForm = () => {
@@ -81,7 +86,8 @@ export const CreateTermForm = () => {
 
   const [newTerm, setNewTerm] = useState<string>("");
   const [newDefinition, setNewDefinition] = useState<string>("");
-  const [newDiagram, setNewDiagram] = useState<string>("");
+  const [newDiagram, setNewDiagram] = useState("");
+  const diagram = useMemo(() => readDiagramDraft(newDiagram), [newDiagram]);
 
   const handleTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewTerm(e.target.value);
@@ -102,16 +108,16 @@ export const CreateTermForm = () => {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (create.isPending || !canSaveDiagram(diagram, e.nativeEvent)) return;
     const nextTerm = newTerm.trim();
     const nextDefinition = newDefinition.trim();
-    const nextDiagram = newDiagram.trim();
 
     create.setStatus("pending");
     create.createTerm(
       {
         name: nextTerm,
         definition: nextDefinition || undefined,
-        diagram: nextDiagram || undefined,
+        diagram: diagram.source || undefined,
       },
       {
         onSuccess: () => {
@@ -174,31 +180,14 @@ export const CreateTermForm = () => {
             messages={fieldMessages(create.issues, "definition")}
           />
         </div>
-        <div className="term-card__definition-editor">
-          <label className="term-card__definition-label" htmlFor="diagram">
-            Diagram
-          </label>
-          <textarea
-            className="term-card__definition-input"
-            id="diagram"
-            name="diagram"
-            value={newDiagram}
-            onChange={handleDiagramChange}
-            disabled={create.isPending}
-            aria-invalid={fieldMessages(create.issues, "diagram").length > 0}
-            aria-describedby={
-              fieldMessages(create.issues, "diagram").length > 0
-                ? "create-diagram-errors"
-                : undefined
-            }
-            placeholder="No diagram saved yet."
-            rows={3}
-          />
-          <ValidationMessages
-            id="create-diagram-errors"
-            messages={fieldMessages(create.issues, "diagram")}
-          />
-        </div>
+        <DiagramField
+          id="create-diagram"
+          value={newDiagram}
+          draft={diagram}
+          onChange={handleDiagramChange}
+          disabled={create.isPending}
+          issues={fieldMessages(create.issues, "diagram")}
+        />
       </div>
       <ValidationMessages
         messages={formMessages(create.issues, create.errorMessage)}
@@ -207,7 +196,7 @@ export const CreateTermForm = () => {
         <button
           className="term-card__update-button"
           type="submit"
-          disabled={create.isPending}
+          disabled={create.isPending || !canSaveDiagram(diagram)}
         >
           {create.isPending ? "Creating..." : "Create"}
         </button>
@@ -216,18 +205,31 @@ export const CreateTermForm = () => {
   );
 };
 
-const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
+type SvgSaveCheck =
+  | { status: "checking" | "missing" | "unavailable" }
+  | { status: "conflict"; stored: Term };
+
+const svgSaveTimeout = 3_000;
+const svgConfirmationTimeout = 8_000;
+
+const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
   const { term } = useTermContext();
   const { name, get, setTerm, update } = term;
+  const queryClient = useQueryClient();
+  const [saveCheck, setSaveCheck] = useState<SvgSaveCheck | null>(null);
+  const pendingSvgSave = useRef<AbortController | null>(null);
+  const isBusy = update.isPending || saveCheck?.status === "checking";
 
-  const [newTerm, setNewTerm] = useState<string>(name);
-  const [newDefinition, setNewDefinition] = useState<string | undefined>(
-    get.term?.definition ?? "",
-  );
-  const [newDiagram, setNewDiagram] = useState<string | undefined>(
-    get.term?.diagram ?? "",
-  );
-  const inputRef = useRef<HTMLInputElement>(null); // refers to the input field
+  const originalDefinition = get.term?.definition ?? "";
+  const originalDiagram = get.term?.diagram ?? "";
+  const [newTerm, setNewTerm] = useState(name);
+  const [newDefinition, setNewDefinition] = useState(originalDefinition);
+  const [newDiagram, setNewDiagram] = useState(originalDiagram);
+  const diagram = useMemo(() => readDiagramDraft(newDiagram), [newDiagram]);
+  const diagramChanged = newDiagram !== originalDiagram;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => pendingSvgSave.current?.abort(), []);
 
   useEffect(() => {
     const input = inputRef.current; // input element
@@ -240,43 +242,109 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
     input.setSelectionRange(input.value.length, input.value.length); // moves the cursor only within the range of the term
   }, []);
 
+  function clearUpdateFeedback() {
+    setSaveCheck(null);
+    update.resetUpdateSuccess();
+  }
+
   const handleTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewTerm(e.target.value);
-    update.resetUpdateSuccess();
+    clearUpdateFeedback();
   };
 
   const handleDefinitionChange = (
     e: React.ChangeEvent<HTMLTextAreaElement>,
   ) => {
     setNewDefinition(e.target.value);
-    update.resetUpdateSuccess();
+    clearUpdateFeedback();
   };
 
   const handleDiagramChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setNewDiagram(e.target.value);
-    update.resetUpdateSuccess();
+    clearUpdateFeedback();
   };
+
+  function finishUpdate(nextTerm: string) {
+    setTerm(nextTerm);
+    onEditMode(false);
+    update.resetUpdateSuccess();
+  }
+
+  function showStoredTerm(stored: Term) {
+    const queryKey = termQueryKey(name);
+    void queryClient.cancelQueries({ queryKey, exact: true });
+    queryClient.setQueryData(queryKey, stored);
+    finishUpdate(name);
+  }
+
+  async function checkSavedSvg(source: string, signal: AbortSignal) {
+    clearUpdateFeedback();
+    setSaveCheck({ status: "checking" });
+    try {
+      const stored = await getTerm(name, {
+        cache: "no-store",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(svgConfirmationTimeout)]),
+      });
+      if (signal.aborted) return;
+
+      if (stored.diagram === source) {
+        onSaveConfirmed(stored.id);
+        showStoredTerm(stored);
+      } else {
+        setSaveCheck(stored.diagram ? { status: "conflict", stored } : { status: "missing" });
+      }
+    } catch {
+      if (!signal.aborted) setSaveCheck({ status: "unavailable" });
+    }
+  }
+
+  function saveSvg(source: string) {
+    const controller = new AbortController();
+    const deadline = AbortSignal.timeout(svgSaveTimeout);
+    pendingSvgSave.current = controller;
+    setSaveCheck(null);
+    update.updateTerm(
+      {
+        term: name,
+        diagram: source,
+        signal: AbortSignal.any([controller.signal, deadline]),
+      },
+      {
+        onSuccess: () => {
+          if (!controller.signal.aborted) finishUpdate(name);
+        },
+        onError: (error) => {
+          if (controller.signal.aborted) return;
+          // WebKit can report a deadline cancellation as AbortError.
+          if (deadline.aborted || error instanceof TypeError) {
+            void checkSavedSvg(source, controller.signal);
+          }
+        },
+      },
+    );
+  }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBusy || saveCheck?.status === "conflict") return;
+    if (diagramChanged && !canSaveDiagram(diagram, e.nativeEvent)) return;
+
     const nextTerm = newTerm.trim();
-    const nextDefinition = newDefinition?.trim();
-    const nextDiagram = newDiagram?.trim();
+    const nextDefinition = newDefinition.trim();
+    if (diagramChanged && diagram.preview && nextTerm === name &&
+      nextDefinition === originalDefinition.trim()) {
+      saveSvg(diagram.source);
+      return;
+    }
 
     update.updateTerm(
       {
         term: name,
         newTerm: nextTerm,
         definition: nextDefinition,
-        diagram: nextDiagram,
+        diagram: diagramChanged ? diagram.source : undefined,
       },
-      {
-        onSuccess: () => {
-          setTerm(nextTerm);
-          onEditMode(false);
-          update.resetUpdateSuccess();
-        },
-      },
+      { onSuccess: () => finishUpdate(nextTerm) },
     );
   };
 
@@ -298,7 +366,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
             name="term"
             value={newTerm}
             onChange={handleTermChange}
-            disabled={update.isPending}
+            disabled={isBusy}
             aria-invalid={fieldMessages(update.issues, "name").length > 0}
             aria-describedby={
               fieldMessages(update.issues, "name").length > 0
@@ -315,7 +383,8 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
         <button
           className="term-card__update-button"
           type="submit"
-          disabled={update.isPending}
+          disabled={isBusy || saveCheck?.status === "conflict" ||
+            (diagramChanged && !canSaveDiagram(diagram))}
         >
           {update.isPending ? "Updating..." : "Update"}
         </button>
@@ -324,7 +393,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           className="term-card__icon-button"
           type="button"
           onClick={handleCancelUpdate}
-          disabled={update.isPending}
+          disabled={isBusy}
         >
           <VscChromeClose aria-hidden="true" />
         </button>
@@ -342,7 +411,7 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           name="definition"
           value={newDefinition}
           onChange={handleDefinitionChange}
-          disabled={update.isPending}
+          disabled={isBusy}
           aria-invalid={fieldMessages(update.issues, "definition").length > 0}
           aria-describedby={
             fieldMessages(update.issues, "definition").length > 0
@@ -357,31 +426,30 @@ const UpdateTermForm = ({ onEditMode }: UpdateFormProps) => {
           messages={fieldMessages(update.issues, "definition")}
         />
       </div>
-      <div className="term-card__definition-editor">
-        <label className="term-card__definition-label" htmlFor="diagram">
-          Diagram
-        </label>
-        <textarea
-          className="term-card__definition-input"
-          id="diagram"
-          name="diagram"
-          value={newDiagram}
-          onChange={handleDiagramChange}
-          disabled={update.isPending}
-          aria-invalid={fieldMessages(update.issues, "diagram").length > 0}
-          aria-describedby={
-            fieldMessages(update.issues, "diagram").length > 0
-              ? "update-diagram-errors"
-              : undefined
-          }
-          placeholder="No diagram saved yet."
-          rows={3}
+      <DiagramField
+        id="update-diagram"
+        value={newDiagram}
+        draft={diagram}
+        onChange={handleDiagramChange}
+        disabled={isBusy}
+        issues={fieldMessages(update.issues, "diagram")}
+      />
+      {saveCheck?.status === "checking" && <p role="status">Checking the saved SVG…</p>}
+      {saveCheck?.status === "missing" && <p role="alert">No SVG is stored for this term.</p>}
+      {saveCheck?.status === "unavailable" && (
+        <p role="alert">The app could not confirm the save. Your draft is still open.</p>
+      )}
+      {saveCheck?.status === "conflict" && diagram.preview && (
+        <DiagramConflictDialog
+          submittedImage={diagram.preview.image}
+          storedSource={saveCheck.stored.diagram ?? ""}
+          onDismiss={() => setSaveCheck(null)}
+          onSave={(choice) => {
+            if (choice === "submitted") saveSvg(diagram.source);
+            else showStoredTerm(saveCheck.stored);
+          }}
         />
-        <ValidationMessages
-          id="update-diagram-errors"
-          messages={fieldMessages(update.issues, "diagram")}
-        />
-      </div>
+      )}
     </form>
   );
 };
@@ -524,6 +592,7 @@ export const TermCard = () => {
     deleteTermById;
 
   const [isEdit, setIsEdit] = useState<boolean>(false);
+  const [confirmedSvgTerm, setConfirmedSvgTerm] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
 
   const handleDeleteTerm = (term_id: string) => {
@@ -546,6 +615,7 @@ export const TermCard = () => {
   };
 
   const handleOpenEdit = () => {
+    setConfirmedSvgTerm(null);
     update.resetUpdateSuccess();
     setIsEdit(true);
   };
@@ -588,7 +658,7 @@ export const TermCard = () => {
     );
   }
 
-  if (name.length == 0 || !get.term) {
+  if (name.length == 0 || !dataTerm) {
     return null;
   }
 
@@ -600,7 +670,7 @@ export const TermCard = () => {
           <span>Glossary</span>
         </div>
         {isEdit && !update.isSuccess ? (
-          <UpdateTermForm onEditMode={setIsEdit} />
+          <UpdateTermForm key={dataTerm.id} onEditMode={setIsEdit} onSaveConfirmed={setConfirmedSvgTerm} />
         ) : (
           <>
             <div className="term-card__title-row">
@@ -630,8 +700,8 @@ export const TermCard = () => {
             </div>
 
             <div className="term-card__section">
-              <h3>Diagram</h3>
-              <p>{dataTerm?.diagram ?? "No diagram saved yet."}</p>
+              {confirmedSvgTerm === dataTerm.id && <p role="status">SVG save confirmed.</p>}
+              <SavedDiagram key={dataTerm.id} value={dataTerm.diagram} />
             </div>
           </>
         )}

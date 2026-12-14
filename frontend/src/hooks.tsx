@@ -15,12 +15,14 @@ import { TermContext, type TermContextValue } from "./context";
 import type { Term } from "./terms/types";
 import { useContext } from "react";
 
+export const termQueryKey = (termName: string) => ["term", termName] as const;
+
 export const useFetchTerm = (
   termName: string,
 ): QueryObserverResult<Term, Error> => {
   return useQuery({
-    queryKey: ["term", termName],
-    queryFn: () => getTerm(termName),
+    queryKey: termQueryKey(termName),
+    queryFn: ({ signal }) => getTerm(termName, { signal }),
     staleTime: 60 * 1000, // When to refresh to fresh data
     enabled: termName.length > 0,
   });
@@ -40,9 +42,10 @@ export const useSearchTerm = (
 
 export type UpdateTermInput = {
   term: string;
-  newTerm: string;
+  newTerm?: string;
   definition?: string;
   diagram?: string;
+  signal?: AbortSignal;
 };
 
 export const useUpdateTerm = () => {
@@ -50,8 +53,9 @@ export const useUpdateTerm = () => {
 
   return useMutation({
     mutationFn: (term: UpdateTermInput) => updateTerm(term),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["terms"] }); // Invalidate cache to refetch
+    onSuccess: (_response, { term, newTerm }) => {
+      void queryClient.invalidateQueries({ queryKey: termQueryKey(newTerm ?? term) });
+      void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
   });
 };
