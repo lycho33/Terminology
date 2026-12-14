@@ -35,8 +35,8 @@ the diff. If the head changes, refresh affected evidence before reporting.
 
 ## Respond to feedback
 
-When feedback during validation or the walkthrough requires a code change,
-record the newly agreed behavior. Use [TDD](../tdd/SKILL.md) if an assertion
+When feedback requires a change to an implementation, record the newly agreed
+behavior. Use [TDD](../tdd/SKILL.md) if an assertion
 needs to change or a case is missing. Run [Implementer](../implementer/SKILL.md)
 with the agreed behavior, then run Validation again on the updated revision.
 When the implementation change is already in place, start with the Validation
