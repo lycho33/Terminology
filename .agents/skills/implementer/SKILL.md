@@ -9,6 +9,15 @@ Read the feature record and the test-first result. Check the base and
 working tree. Start with the production source and the test patch. Keep
 prototype files out of the implementation.
 
+Check the agreed design for defaults that affect app behavior, such as
+timeouts, retry limits, and when the app shows an error or fallback. If
+implementation needs a new or changed default, ask the user before adding
+it to the app or making it an expected value in a test. Explain where the
+default applies and what the user would observe under each option. Treat
+values found only in prototypes or test fixtures as open decisions. Record
+the user's choice in the feature record and wait for it before implementing
+the affected behavior. Continue independent work while you wait.
+
 1. Trace the changed behavior through the actual callers. Reuse the
    repository pattern that supports the agreed data shape and error behavior.
 2. Make the smallest change that satisfies the criteria. Keep the code DRY.
