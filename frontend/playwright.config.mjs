@@ -12,6 +12,7 @@ if (
   );
 }
 const artifacts = process.env.E2E_ARTIFACT_DIR;
+const capture = process.env.E2E_CAPTURE === "1";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.mjs",
@@ -29,9 +30,9 @@ export default defineConfig({
   ],
   use: {
     baseURL: "http://127.0.0.1:3030",
-    screenshot: "only-on-failure",
-    trace: "retain-on-failure",
-    video: "retain-on-failure",
+    screenshot: capture ? "on" : "only-on-failure",
+    trace: capture ? "on" : "retain-on-failure",
+    video: capture ? "on" : "retain-on-failure",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

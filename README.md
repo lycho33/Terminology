@@ -119,3 +119,12 @@ http://0.0.0.0:8000/docs
 
 See [the E2E test guide](docs/e2e-testing.md) for setup, local commands, CI,
 and the diagram of the real application and temporary test database.
+
+### Develop a feature
+
+In Codex, ask `Use $feature-playbook to design and build <feature>`. The
+[Terminology feature playbook](.agents/skills/feature-playbook/SKILL.md)
+starts with a prototype, goes through architecture, and returns to the
+prototype for a view of your chosen design. You can steer each step. The
+playbook moves to test-first work after you approve the second prototype
+pass, then guides implementation, validation, and the PR walkthrough.
