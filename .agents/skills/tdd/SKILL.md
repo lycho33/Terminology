@@ -38,7 +38,8 @@ isolated Playwright stack for user flows and persisted state.
 
 ## Test report
 
-Show the report before implementation. Give the report and test patch to the
+After the test runs finish, present the full report only in the final chat
+response, before implementation. Link to the changed test files for the
 Implementer. Start with the branch, base commit, test command, and counts.
 Use these headings, in this order:
 
@@ -69,5 +70,6 @@ whether it is the expected test-first failure or an unrelated failure.
 A failure can stop the test before it reaches later assertions. Record tests
 that already pass and tests that could not run. If a prototype or another
 revision was tested, report that result separately with its revision, command,
-and evidence. Link the run results, or record the blocker when no run is
-available. Use the [E2E guide](../../../docs/e2e-testing.md) for browser tests.
+and evidence. Use the test runner's existing output as evidence. Link existing
+run results when available. State the blocker if no run was possible. Use the
+[E2E guide](../../../docs/e2e-testing.md) for browser tests.
