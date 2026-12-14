@@ -73,7 +73,10 @@ walkthrough, start with one changed behavior and show:
 
 Use the desktop reviewer only if it supports the PR and exact head. Otherwise
 use PR diff links and the recorded evidence. Let the user advance one behavior
-at a time. Record their walkthrough status separately from validation.
+at a time. Record their walkthrough status separately from validation. When
+walkthrough feedback requires a code change, follow the
+[Validation feedback loop](../validation/SKILL.md#respond-to-feedback) and
+return to the walkthrough with fresh evidence.
 
 Validation ends feature development. A future shipping playbook can use the
 evidence and verify the final head independently. A green test run or a

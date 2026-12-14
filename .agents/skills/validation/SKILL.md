@@ -29,9 +29,19 @@ the diff. If the head changes, refresh affected evidence before reporting.
    live E2E test for the walkthrough when it performs those actions and
    reaches those assertions. Exercise any remaining scenario directly.
    For a fault-injection test, record which boundary was simulated.
-5. Send missing assertions through TDD and implementation defects to the
-   Implementer. Recheck the corrected revision. Keep unrelated findings out
-   of the implementation unless the lead expands scope.
+5. Send missing assertions through TDD and follow the feedback loop below
+   for implementation defects. Keep unrelated findings out of the
+   implementation unless the lead expands scope.
+
+## Respond to feedback
+
+When feedback during validation or the walkthrough requires a code change,
+record the newly agreed behavior. Use [TDD](../tdd/SKILL.md) if an assertion
+needs to change or a case is missing. Run [Implementer](../implementer/SKILL.md)
+with the agreed behavior, then run Validation again on the updated revision.
+When the implementation change is already in place, start with the Validation
+rerun. Rerun the affected tests and exercise the changed behavior in the
+running application before reporting the new revision as verified.
 
 Report the exact tested revision, commands, results, and reasons for skipped
 or blocked checks. Use a short table with the behavior, test assertion
