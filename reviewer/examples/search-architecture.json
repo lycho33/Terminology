@@ -1015,7 +1015,7 @@
             "form": "Graph theory selected",
             "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
             "query": "[\"term\", \"Graph theory\"]",
-            "action": "not called yet",
+            "action": "detail response received",
             "api": "200 · one term",
             "driver": "1 row",
             "db": "1 exact match"
@@ -1142,7 +1142,25 @@
       },
       "assertion": "Edit button and saved definition visible; matching list removed.",
       "kind": "Full-stack test",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory\nKnowledge graph",
+      "components": {
+        "form": {
+          "label": "Term card",
+          "code": "BasicTermCard"
+        },
+        "query": {
+          "label": "Detail query",
+          "code": "useFetchTerm"
+        },
+        "action": {
+          "label": "HTTP action",
+          "code": "getTerm"
+        },
+        "api": {
+          "label": "Term endpoint",
+          "code": "GET /terms/{name}"
+        }
+      }
     },
     {
       "id": "retry",
@@ -1495,7 +1513,7 @@
       },
       "assertion": "Repeat submit and Retry each send a request; recovery shows a result and removes the alert.",
       "kind": "Simulated failure → real recovery",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "special",
@@ -1507,7 +1525,7 @@
           "node": "form",
           "where": "Client / search form",
           "title": "Trim the submitted text",
-          "text": "The user submits “  GRAPH  ”. The form removes outer spaces and passes the query to the context setter.",
+          "text": "The user submits “  CAFÉ & ?# / graph  ”. The form removes outer spaces and passes the query to the context setter.",
           "before": "lookupTerm = \"  CAFÉ & ?# / graph  \"",
           "after": "query = \"CAFÉ & ?# / graph\"",
           "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
@@ -1706,7 +1724,7 @@
             "form": "Searching…",
             "context": "searchTerm = \"CAFÉ & ?# / graph\"",
             "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
-            "action": "GET ?q=CAFÉ & ?# / graph",
+            "action": "GET ?q=CAF%C3%89+%26+%3F%23+%2F+graph",
             "api": "q = \"CAFÉ & ?# / graph\"",
             "driver": "name = \"CAFÉ & ?# / graph\"",
             "db": "2 stored nodes"
@@ -1752,7 +1770,7 @@
             "form": "Searching…",
             "context": "searchTerm = \"CAFÉ & ?# / graph\"",
             "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
-            "action": "GET ?q=CAFÉ & ?# / graph",
+            "action": "GET ?q=CAF%C3%89+%26+%3F%23+%2F+graph",
             "api": "q = \"CAFÉ & ?# / graph\"",
             "driver": "2 rows returned",
             "db": "2 matching special-character names"
@@ -1945,7 +1963,7 @@
             "action": "not called",
             "api": "not called",
             "driver": "not called",
-            "db": "2 stored nodes"
+            "db": "1 stored node"
           },
           "visual": {
             "message": "Submit spaces only",
@@ -1979,7 +1997,7 @@
             "action": "not called",
             "api": "not called",
             "driver": "not called",
-            "db": "2 stored nodes"
+            "db": "1 stored node"
           },
           "visual": {
             "message": "Stop before the request · no additional request is sent.",
@@ -2030,7 +2048,7 @@
             "action": "GET ?q=GRAPH",
             "api": "awaiting response",
             "driver": "not called",
-            "db": "2 stored nodes"
+            "db": "1 stored node"
           },
           "visual": {
             "message": "Correct the blank query",
@@ -2097,12 +2115,12 @@
           ],
           "values": {
             "form": "Graph theory",
-            "context": "terms = 2 results",
-            "query": "success · 2 results",
-            "action": "2 valid terms",
+            "context": "terms = 1 result",
+            "query": "success · 1 result",
+            "action": "1 valid term",
             "api": "200 · Term[]",
-            "driver": "2 rows returned",
-            "db": "2 matches"
+            "driver": "1 row returned",
+            "db": "1 match"
           },
           "visual": {
             "message": "Show the corrected result",
@@ -2152,12 +2170,12 @@
           "edges": [],
           "values": {
             "form": "Graph theory\nEnter a term to search.",
-            "context": "terms = 2 results",
-            "query": "success · 2 results",
-            "action": "2 valid terms",
+            "context": "terms = 1 result",
+            "query": "success · 1 result",
+            "action": "1 valid term",
             "api": "200 · Term[]",
-            "driver": "2 rows returned",
-            "db": "2 matches"
+            "driver": "1 row returned",
+            "db": "1 match"
           },
           "visual": {
             "message": "Keep the result after another blank submit · no additional request is sent.",
@@ -2179,7 +2197,7 @@
       },
       "assertion": "No request for blank input; correction works; a later blank submit keeps the result.",
       "kind": "Full-stack test",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "pending",
@@ -2339,11 +2357,11 @@
           "values": {
             "form": "Input: TREE\nResult: Graph theory",
             "context": "results for GRAPH",
-            "query": "success · 2 results",
-            "action": "2 valid terms",
+            "query": "success · 1 result",
+            "action": "1 valid term",
             "api": "200 · Term[]",
-            "driver": "2 rows returned",
-            "db": "2 matches"
+            "driver": "1 row returned",
+            "db": "1 match"
           },
           "visual": {
             "message": "Finish the first search",
@@ -2482,9 +2500,9 @@
             "form": "Tree",
             "context": "terms for TREE",
             "query": "TREE success · 1 result",
-            "action": "2 valid terms",
+            "action": "1 valid term",
             "api": "200 · Term[]",
-            "driver": "2 rows returned",
+            "driver": "1 row returned",
             "db": "1 match"
           },
           "visual": {
@@ -2528,7 +2546,7 @@
       },
       "assertion": "One pending request despite Enter; edited input remains; the next submit replaces results.",
       "kind": "Full-stack test",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory\nTree"
     },
     {
       "id": "empty",
@@ -2541,8 +2559,8 @@
           "where": "Client / actions",
           "title": "Search for a missing name",
           "text": "The test requests “no matches” and intercepts the response.",
-          "before": "partialTermName = \"GRAPH\"",
-          "after": "GET /terms/?q=GRAPH",
+          "before": "partialTermName = \"no matches\"",
+          "after": "GET /terms/?q=no+matches",
           "change": "A new search action encodes the query and checks HTTP and response errors.",
           "file": "frontend/src/actions.tsx",
           "start": 11,
@@ -2560,7 +2578,7 @@
           "values": {
             "form": "input = \"no matches\"",
             "context": "searchTerm = \"no matches\"",
-            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "query": "[\"terms\", \"no matches\"] · pending",
             "action": "GET ?q=no+matches",
             "api": "awaiting response",
             "driver": "not exercised by test",
@@ -2614,8 +2632,8 @@
           ],
           "values": {
             "form": "Searching…",
-            "context": "searchTerm = \"GRAPH\"",
-            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "context": "searchTerm = \"no matches\"",
+            "query": "[\"terms\", \"no matches\"] · pending",
             "action": "returns []",
             "api": "200 · [] · simulated",
             "driver": "not exercised by test",
@@ -3073,7 +3091,7 @@
       },
       "assertion": "503 shows the expected alert; input remains; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "unknown404",
@@ -3426,7 +3444,7 @@
       },
       "assertion": "Unknown 404 shows an alert, not a no-match status; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "nonjson",
@@ -3779,7 +3797,7 @@
       },
       "assertion": "The fallback error appears; input remains; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "malformed",
@@ -4132,7 +4150,7 @@
       },
       "assertion": "Malformed JSON produces the invalid-response alert; input remains; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "nonarray",
@@ -4485,7 +4503,7 @@
       },
       "assertion": "An object response produces the invalid-response alert; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "entries",
@@ -4838,7 +4856,7 @@
       },
       "assertion": "Invalid entries produce the invalid-response alert; retry can recover.",
       "kind": "Simulated response",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "network",
@@ -5246,7 +5264,7 @@
       },
       "assertion": "Network failure shows the connection message; input remains; retry can recover.",
       "kind": "Simulated network failure",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "outage",
@@ -5526,7 +5544,7 @@
             "query": "error · automatic retry off",
             "action": "throws Error",
             "api": "503 · DATABASE_UNAVAILABLE",
-            "driver": "ServiceUnavailable",
+            "driver": "awaiting retry",
             "db": "available"
           },
           "edges": [],
@@ -5562,7 +5580,7 @@
             "query": "refetching",
             "action": "new GET request",
             "api": "request sent",
-            "driver": "ServiceUnavailable",
+            "driver": "query in progress",
             "db": "available"
           },
           "edges": [
@@ -5728,7 +5746,7 @@
       },
       "assertion": "503 + DATABASE_UNAVAILABLE; input retained; restart and retry restore the result.",
       "kind": "Database stopped and restarted by test",
-      "records": "Graph theory\nKnowledge graph"
+      "records": "Graph theory"
     },
     {
       "id": "apiBlank",

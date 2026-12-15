@@ -72,6 +72,16 @@ export async function validateArchitecture(
       behavior.records === undefined || typeof behavior.records === "string",
       "example records must be text.",
     );
+    requireValue(
+      behavior.components === undefined ||
+        (behavior.components &&
+          typeof behavior.components === "object" &&
+          Object.entries(behavior.components).every(
+            ([id, value]) =>
+              isNode(id) && value && isText(value.label) && isText(value.code),
+          )),
+      "component labels need a known ID, label, and code name.",
+    );
     await source(behavior.test, true);
     requireValue(
       Array.isArray(behavior.flow) &&

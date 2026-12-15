@@ -43,7 +43,8 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
-    if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) errors.push(m.text() + " " + m.location().url);
+    if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico"))
+      errors.push(m.text() + " " + m.location().url);
   });
   await page.goto(origin);
   const root = page.locator("#term-flow");
@@ -85,10 +86,33 @@ try {
     .locator(".file")
     .filter({ hasText: "frontend/e2e/search.spec.mjs:18" })
     .waitFor();
+  // A component with no step must not switch the source mode behind the displayed test.
+  await root.locator('[data-node="driver"]').click();
+  assert.equal(
+    await root.locator('[data-code-mode="test"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.match(await root.locator(".file").innerText(), /search.spec.mjs:18/);
   await root.locator("[data-open-source]:not(:disabled)").waitFor();
   await root.locator("[data-open-source]").click();
   await page.locator('#code [data-active][data-line="18"]').waitFor();
   assert.ok(await page.locator("#source-workspace").evaluate((e) => e.open));
+  // History must restore architecture frames that are not in the recordings list.
+  await page.getByRole("button", { name: "Focus code", exact: true }).click();
+  await page.locator("#code").press("BracketRight");
+  await page.locator("#code").press("m");
+  await page
+    .locator("#file")
+    .filter({ hasText: "frontend/src/terms/Term.tsx" })
+    .waitFor();
+  await page.locator("#code .vim-caret").waitFor();
+  await page.locator("#code").press("Control+o");
+  await page
+    .locator("#file")
+    .filter({ hasText: "frontend/e2e/search.spec.mjs:18" })
+    .waitFor();
+  await page.locator('#code [data-line="18"] .vim-caret').waitFor();
+
   await page.locator("#source-workspace > summary").click();
   await root.getByRole("button", { name: "Step code", exact: true }).click();
 
@@ -159,6 +183,15 @@ try {
     await page.clock.runFor(60000);
     assert.equal(await counter.innerText(), end);
   }
+  await picker.selectOption("select");
+  assert.equal(
+    await root.locator('[data-node="action"] code').innerText(),
+    "getTerm",
+  );
+  assert.equal(
+    await root.locator('[data-node="query"] code').innerText(),
+    "useFetchTerm",
+  );
   await picker.selectOption("network");
   const network = review.architecture.behaviors.find((b) => b.id === "network");
   await steps.nth(network.flow.findIndex((s) => s.visual.breakLink)).click();

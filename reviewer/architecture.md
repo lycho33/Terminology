@@ -39,6 +39,7 @@ Do not infer coverage from a test name alone. Each behavior requires:
 | `kind` | Evidence type, such as browser assertion or simulated response. |
 | `assertion` | What the linked test checks; include its limits. |
 | `test` | `{ "file": "frontend/e2e/search.spec.mjs", "start": 18, "end": 29 }`. |
+| `components` | Optional overrides keyed by component ID, each with `label` and `code` text. Use these when a behavior calls different hooks or endpoints. |
 | `records` | Optional illustrative database records, separated by newlines. |
 | `flow` | Ordered step objects. |
 

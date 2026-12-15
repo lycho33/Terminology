@@ -163,10 +163,23 @@ function workflowFor(layer) {
 }
 
 function selectFrame(index, fn = storyFrames[index].functions[0]) {
-  const frame = storyFrames[index];
+  return selectSourceFrame(storyFrames[index], fn);
+}
+
+function selectSourceFrame(frame, fn = frame.functions[0]) {
+  const index = storyFrames.indexOf(frame);
   if (state.frame !== frame) {
-    if (state.review.hasPilot && playback) showClip(frame);
-    if (!state.review.hasPilot) showStepEvidence(frame);
+    if (frame.architecture) {
+      clip.pause();
+      showStepEvidence(frame);
+      showCaseEvidence("case-coverage", "case-coverage-list", []);
+      showCaseGaps([]);
+      byId("case-observation").hidden = true;
+      byId("clip-origin").textContent = "Source-based architecture step. Use the recordings list to open captured app behavior.";
+    } else {
+      if (state.review.hasPilot && playback) showClip(frame);
+      if (!state.review.hasPilot) showStepEvidence(frame);
+    }
   }
   state.frame = frame;
   for (const [step, control] of storyControls.entries()) {
@@ -414,7 +427,7 @@ async function visit(location) {
   const { fn, frame, line, column } = location;
   const loaded = frame === state.frame
     ? await selectFunction(fn)
-    : await selectFrame(storyFrames.indexOf(frame), fn);
+    : await selectSourceFrame(frame, fn);
   if (!loaded) return;
   if (line !== undefined) {
     moveCursor(line, column);
@@ -911,17 +924,7 @@ try {
       if (layer) await renderWorkflow(layer);
       const fn = { path: step.file, start: step.start, end: step.end, line: step.start,
         name: step.name, detail: step.text || "Inspect the assertions for " + step.behavior + "." };
-      state.frame = { name: step.behavior, detail: fn.detail, functions: [fn] };
-      for (const control of storyControls) control.removeAttribute("aria-current");
-      clip.pause();
-      showStepEvidence(state.frame);
-      showCaseEvidence("case-coverage", "case-coverage-list", []);
-      showCaseGaps([]);
-      byId("case-observation").hidden = true;
-      byId("clip-origin").textContent = "Source-based architecture step. Use the recordings list to open captured app behavior.";
-      byId("step-description").textContent = fn.detail;
-      byId("functions").replaceChildren(button(fn.name, "function-button", () => selectFunction(fn)));
-      await selectFunction(fn);
+      await selectSourceFrame({ name: step.behavior, detail: fn.detail, functions: [fn], architecture: true }, fn);
       byId("workflow").scrollIntoView({ block: "start" });
     },
   });

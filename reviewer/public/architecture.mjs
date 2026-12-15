@@ -39,6 +39,15 @@ export async function mountArchitecture(
     ].forEach((s) => ($(s).hidden = true));
     return;
   }
+  const componentLabels = new Map(
+    $$(".node").map((node) => [
+      node.dataset.node,
+      {
+        label: node.querySelector(".node-label").textContent,
+        code: node.querySelector("code").textContent,
+      },
+    ]),
+  );
   function visualFor(s) {
     return (
       s.visual || {
@@ -464,6 +473,13 @@ export async function mountArchitecture(
       b = current();
     $("#term-behavior").value = scenario;
     $("h2").textContent = b.name;
+    $$(".node").forEach((node) => {
+      const label =
+        b.components?.[node.dataset.node] ||
+        componentLabels.get(node.dataset.node);
+      node.querySelector(".node-label").textContent = label.label;
+      node.querySelector("code").textContent = label.code;
+    });
     $(".intro .status").textContent =
       b.group + " · " + b.kind + " · source-based simulation";
     $(".db-data").textContent = b.records || "";
@@ -547,12 +563,12 @@ export async function mountArchitecture(
     (b) =>
       (b.onclick = () => {
         stop();
-        codeMode = "source";
         const node = b.dataset.node;
         const matches = list()
           .map((s, i) => ({ s, i }))
           .filter((x) => x.s.node === node);
         if (matches.length) {
+          codeMode = "source";
           const target = matches.find((x) => x.i >= index) || matches[0];
           setStep(target.i);
         } else {
@@ -567,10 +583,7 @@ export async function mountArchitecture(
     const size = r.width + ":" + r.height;
     if (size === stageSize) return;
     stageSize = size;
-    draw(
-      playing || paused,
-      playing || paused ? elapsedMs() : 0,
-    );
+    draw(playing || paused, playing || paused ? elapsedMs() : 0);
   }).observe($(".stage"));
 
   $("[data-open-source]").onclick = () => {
