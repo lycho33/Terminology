@@ -232,6 +232,10 @@ try {
   originals.set(frontend, frontSource);
   assert.ok(frontSource.includes("No terms match"));
   await editor.fill(frontSource.replace("No terms match", "No matching terms for"));
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("link", { name: "Architecture and recordings", exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.get("view"), "live");
+  assert.equal(await editor.inputValue(), frontSource.replace("No terms match", "No matching terms for"));
   const frontSave = page.waitForResponse((response) => response.url().endsWith("/api/save"));
   await page.getByRole("button", { name: "Save live file" }).click();
   assert.equal((await frontSave).status(), 200);

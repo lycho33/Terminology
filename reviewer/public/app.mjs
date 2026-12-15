@@ -793,6 +793,13 @@ byId("save").addEventListener("click", async () => {
 });
 
 const drafts = new Map();
+byId("review-mode").addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const unsaved = state.editDrafts.size > 0 || [...drafts.values()].some(text => text.trim());
+  if (unsaved && !window.confirm("Switch views and discard unsaved edits and comment drafts?")) {
+    event.preventDefault();
+  }
+});
 function openComment(target) {
   const dialog = byId("comment");
   const key = JSON.stringify(target);

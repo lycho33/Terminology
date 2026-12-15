@@ -27,7 +27,7 @@ let browser;
 try {
   browser = await chromium.launch({channel:process.env.REVIEWER_BROWSER_CHANNEL || undefined});
   const page = await browser.newPage({viewport:{width:1420,height:1000}});
-  await page.goto(url);
+  await page.goto(url + "/?pr=12");
   page.setDefaultTimeout(12_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
@@ -145,7 +145,7 @@ try {
   await pane.getByRole("button", { name: "useSearchTerm", exact: true }).click();
   await cursor.filter({ hasText: "Ln 34" }).waitFor();
   const call = code.locator(".view-line").filter({ hasText: /queryFn.*searchTerms/ });
-  await call.scrollIntoViewIfNeeded();
+  await call.waitFor({ state: "visible" });
   const callPoint = await call.evaluate((node) => {
     const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     while (text.nextNode()) {
@@ -298,6 +298,32 @@ try {
   await pathLabel.filter({ hasText: "frontend/e2e/search.spec.mjs" }).waitFor();
   await cursor.filter({ hasText: "Ln 87," }).waitFor();
   assert.equal(await coverageGaps.isVisible(), false);
+  // A view change must not silently discard a comment draft.
+  await page.getByRole("button", { name: "Comment on PR", exact: true }).click();
+  const comment = page.getByRole("textbox", { name: "Comment", exact: true });
+  await comment.fill("Keep this review draft.");
+  await page.getByRole("button", { name: "Close comment", exact: true }).click();
+  let warned = false;
+  page.once("dialog", async dialog => {
+    warned = true;
+    assert.equal(dialog.type(), "confirm");
+    assert.match(dialog.message(), /discard unsaved edits and comment drafts/);
+    await dialog.dismiss();
+  });
+  await page.getByRole("link", { name: "Live app review", exact: true }).click();
+  assert.equal(warned, true);
+  assert.equal(new URL(page.url()).searchParams.get("view"), null);
+  await page.getByRole("button", { name: "Comment on PR", exact: true }).click();
+  assert.equal(await comment.inputValue(), "Keep this review draft.");
+  await comment.fill("");
+  await page.getByRole("button", { name: "Close comment", exact: true }).click();
+  await page.getByRole("link", { name: "Live app review", exact: true }).click();
+  await page.waitForURL(/view=live/);
+  assert.equal(new URL(page.url()).searchParams.get("pr"), "12");
+  await page.getByRole("link", { name: "Architecture and recordings", exact: true }).click();
+  await page.locator("#term-flow .code-row").first().waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("view"), null);
+  assert.equal(new URL(page.url()).searchParams.get("pr"), "12");
   assert.deepEqual(errors, []);
   console.log("Browser passed the edge case clips, API evidence, linked assertions, window resizing, Vim navigation, and inline comment targeting.");
 } finally {
