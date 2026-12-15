@@ -1,0 +1,165 @@
+<div id="term-flow">
+  <header class="top">
+    <span class="brand">Architecture</span
+    ><span class="tag">Source-based simulation</span
+    ><span class="muted" data-review-title></span>
+  </header>
+  <div class="intro">
+    <div>
+      <div class="eyebrow">Behavior walkthrough</div>
+      <h2>Find prefix and interior matches</h2>
+      <p class="status">Source-based simulation</p>
+    </div>
+    <div class="behavior-picker">
+      <label class="eyebrow" for="term-behavior">Behavior from tests</label
+      ><select id="term-behavior" aria-label="Behavior from tests"></select>
+    </div>
+  </div>
+
+  <p class="empty-state" hidden>
+    No behavior walkthrough is attached to this revision. Open the source
+    workspace to inspect its changed files and tests.
+  </p>
+  <p class="flow-message" aria-live="polite"></p>
+  <div class="stage" aria-label="Client, API, and database architecture">
+    <svg class="wires" aria-hidden="true"></svg>
+    <section class="system browser">
+      <div class="browser-bar">
+        <span class="dots" aria-hidden="true"><b></b><b></b><b></b></span
+        ><span class="address">localhost:3030</span><span>React</span>
+      </div>
+      <div class="inside">
+        <div class="scope-label">
+          <i data-lucide="layers" aria-hidden="true"></i> QueryClientProvider ·
+          shared cache
+        </div>
+        <div class="scope">
+          <div class="scope-label">TermProvider → TermContext</div>
+          <div class="client-grid">
+            <button class="node" data-node="form">
+              <span class="node-head"
+                ><i data-lucide="panel-top" aria-hidden="true"></i>Search
+                form</span
+              ><code>TermSearchForm</code
+              ><span class="value" data-value="form"></span>
+            </button>
+            <button class="node" data-node="context">
+              <span class="node-head"
+                ><i data-lucide="network" aria-hidden="true"></i>Context +
+                state</span
+              ><code>TermProvider</code
+              ><span class="value" data-value="context"></span>
+            </button>
+            <button class="node" data-node="query">
+              <span class="node-head"
+                ><i data-lucide="layers" aria-hidden="true"></i>Query hook</span
+              ><code>useSearchTerm</code
+              ><span class="value" data-value="query"></span>
+            </button>
+            <button class="node" data-node="action">
+              <span class="node-head"
+                ><i data-lucide="braces" aria-hidden="true"></i>HTTP
+                action</span
+              ><code>searchTerms</code
+              ><span class="value" data-value="action"></span>
+            </button>
+          </div>
+        </div>
+        <div class="system-foot">
+          CLIENT · state and actions stay in the browser
+        </div>
+      </div>
+    </section>
+    <section class="system api">
+      <div class="system-heading">
+        <i data-lucide="server" aria-hidden="true"></i>FastAPI
+      </div>
+      <button class="node" data-node="api">
+        <span class="node-head">Search endpoint</span
+        ><code>GET /terms/?q=…</code
+        ><span class="value" data-value="api"></span></button
+      ><button class="node" data-node="driver">
+        <span class="node-head"
+          ><i data-lucide="cable" aria-hidden="true"></i>Neo4j driver</span
+        ><code>query_rows</code><span class="value" data-value="driver"></span>
+      </button>
+      <div class="system-foot">API · localhost:8000</div>
+    </section>
+    <section class="system db">
+      <button class="node" data-node="db">
+        <span class="node-head"
+          ><i data-lucide="database" aria-hidden="true"></i>Neo4j</span
+        ><code>Term nodes</code><span class="value" data-value="db"></span>
+      </button>
+      <div class="db-data">Graph theory<br />Knowledge graph</div>
+      <div class="system-foot">EXAMPLE RECORDS</div>
+    </section>
+  </div>
+  <div class="transport">
+    <div class="transport-buttons">
+      <button class="control" data-command="prev" aria-label="Previous step">
+        ← Back</button
+      ><button class="control" data-command="play" aria-pressed="false">
+        Play flow</button
+      ><button class="control" data-command="step" aria-pressed="false">
+        Play step</button
+      ><button class="control" data-command="pause" disabled>Pause</button
+      ><button class="control" data-command="next" aria-label="Next step">
+        Next →
+      </button>
+    </div>
+    <span class="counter" aria-live="polite"></span
+    ><span class="playback-status"
+      >Play the whole flow or only the selected step.</span
+    >
+  </div>
+
+  <div class="playback-track" aria-hidden="true">
+    <div class="playback-fill"></div>
+  </div>
+  <nav class="timeline" aria-label="Workflow timeline"></nav>
+  <div class="inspect">
+    <section class="detail" aria-live="polite">
+      <div class="eyebrow" data-detail="where"></div>
+      <h3 data-detail="title"></h3>
+      <p class="explain" data-detail="text"></p>
+      <div class="values">
+        <div>
+          <div class="eyebrow">Before</div>
+          <code data-detail="before"></code>
+        </div>
+        <div>
+          <div class="eyebrow">After this step</div>
+          <code data-detail="after"></code>
+        </div>
+      </div>
+      <div class="change">
+        <div class="eyebrow">Behavior and change</div>
+        <p data-detail="change"></p>
+      </div>
+    </section>
+    <section class="code-panel">
+      <div class="code-head">
+        <div class="code-switch">
+          <button class="control" data-code-mode="source" aria-pressed="true">
+            Step code</button
+          ><button class="control" data-code-mode="test" aria-pressed="false">
+            Test assertions
+          </button>
+        </div>
+        <a class="file" target="_blank" rel="noopener"></a>
+      </div>
+      <div class="source-actions">
+        <button class="control" data-open-source>Open in code workspace</button>
+      </div>
+      <pre class="code"></pre>
+      <div class="evidence"></div>
+    </section>
+  </div>
+  <footer class="footer">
+    <span
+      >Illustrative values and timing. This diagram does not send app or
+      database requests.</span
+    ><a data-revision-link target="_blank" rel="noopener"></a>
+  </footer>
+</div>

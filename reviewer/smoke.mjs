@@ -54,6 +54,7 @@ try {
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   await page.goto(url);
+  await page.locator("#source-workspace > summary").click();
 
   const boardNode = (layer) => page.getByRole("button", { name: "Open " + layer + " workflow" });
   const workflow = (layer) => page.getByRole("region", { name: layer + " workflow" });
@@ -283,6 +284,7 @@ try {
   await page.getByRole("button", { name: "Choose PR" }).click();
   await page.getByRole("link", { name: /^#42 / }).click();
   await page.waitForURL(/\?pr=42$/);
+  await page.locator("#source-workspace > summary").click();
   await page.locator("#pr-link[href$='/pull/42']").waitFor();
   await boardNode("API").click();
   await page.locator("#behavior").filter({ hasText: "No storyboard evidence" }).waitFor();

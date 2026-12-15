@@ -1,0 +1,5912 @@
+{
+  "version": 1,
+  "behaviors": [
+    {
+      "id": "search",
+      "group": "Main behavior",
+      "name": "Find prefix and interior matches",
+      "flow": [
+        {
+          "label": "Submit",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Trim the submitted text",
+          "text": "The user submits “  GRAPH  ”. The form removes outer spaces and passes the query to the context setter.",
+          "before": "lookupTerm = \"  GRAPH  \"",
+          "after": "query = \"GRAPH\"",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [],
+          "values": {
+            "form": "input = \"  GRAPH  \"",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Trim the submitted text",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Context",
+          "node": "context",
+          "where": "Client / context provider",
+          "title": "Store the search query",
+          "text": "The setter updates searchTerm in TermProvider. The provider passes that value to useSearchTerm on the next render.",
+          "before": "searchTerm = \"\"",
+          "after": "searchTerm = \"GRAPH\"",
+          "change": "The provider now exposes search state, results, status, and retry through TermContext.",
+          "file": "frontend/src/provider.tsx",
+          "start": 16,
+          "end": 25,
+          "edges": [
+            [
+              "form",
+              "context"
+            ]
+          ],
+          "values": {
+            "form": "input = \"  GRAPH  \"",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Store the search query",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Query",
+          "node": "query",
+          "where": "Client / React Query",
+          "title": "Start the query function",
+          "text": "The query is enabled because the name is not empty. This example starts with an empty cache, so React Query calls searchTerms.",
+          "before": "No cached search result",
+          "after": "key = [\"terms\", \"GRAPH\"]",
+          "change": "A new useSearchTerm hook uses the plural “terms” key. Exact-term lookup now uses “term”.",
+          "file": "frontend/src/hooks.tsx",
+          "start": 29,
+          "end": 39,
+          "edges": [
+            [
+              "context",
+              "query"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Start the query function",
+            "tone": "normal",
+            "nodes": {
+              "query": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "HTTP",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Send the encoded query",
+          "text": "searchTerms builds the URL with URLSearchParams. fetch sends a GET request to the API. The search is now pending.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Send the encoded query",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "API",
+          "node": "api",
+          "where": "Server / FastAPI",
+          "title": "Bind the query parameter",
+          "text": "FastAPI reads q. The endpoint passes trimmed text as the Cypher parameter named “name”. The text is not inserted into the query.",
+          "before": "q = \"GRAPH\"",
+          "after": "parameters = {name: \"GRAPH\"}",
+          "change": "The new /terms/ route searches with a case-insensitive substring condition.",
+          "file": "api/main.py",
+          "start": 64,
+          "end": 74,
+          "edges": [
+            [
+              "api",
+              "driver"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "q = \"GRAPH\"",
+            "driver": "name = \"GRAPH\"",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Bind the query parameter",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Database",
+          "node": "db",
+          "where": "Server / driver → Neo4j",
+          "title": "Read the matching nodes",
+          "text": "The driver executes the query. Both example names contain “graph” when compared in lower case. This search does not change the stored nodes.",
+          "before": "2 example Term nodes",
+          "after": "2 matching rows",
+          "change": "The new search route uses CONTAINS. The shared driver helper already existed.",
+          "file": "api/database.py",
+          "start": 12,
+          "end": 16,
+          "edges": [
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "q = \"GRAPH\"",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Read the matching nodes",
+            "tone": "normal",
+            "nodes": {
+              "db": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Return",
+          "node": "action",
+          "where": "API → client / actions",
+          "title": "Check the returned terms",
+          "text": "The API returns the matching terms. The action parses JSON and checks that the response is an array with string IDs and names.",
+          "before": "HTTP 200 · JSON response",
+          "after": "Term[] · 2 valid entries",
+          "change": "Malformed search responses now produce an error instead of entering the result list.",
+          "file": "frontend/src/actions.tsx",
+          "start": 27,
+          "end": 45,
+          "edges": [
+            [
+              "db",
+              "driver"
+            ],
+            [
+              "driver",
+              "api"
+            ],
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "response received",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Check the returned terms",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "db",
+                "to": "driver",
+                "label": "Rows",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Data",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Render",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the matching cards",
+          "text": "React Query supplies the data to TermProvider. The provider exposes search.terms. TermsList reads that context and draws one card for each term.",
+          "before": "search.isFetching = true",
+          "after": "search.isSuccess = true\n2 matching cards",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory\nKnowledge graph",
+            "context": "terms = 2 results",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Show the matching cards",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 18,
+        "end": 29
+      },
+      "assertion": "HTTP 200; both IDs returned; both result buttons visible.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "normalize",
+      "group": "Main behavior",
+      "name": "Trim spaces and ignore case",
+      "flow": [
+        {
+          "label": "Submit",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Trim spaces, preserve case",
+          "text": "The form trims outer spaces. GRAPH stays uppercase in the request; the database comparison handles case.",
+          "before": "lookupTerm = \"  GRAPH  \"",
+          "after": "query = \"GRAPH\"",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [],
+          "values": {
+            "form": "input = \"  GRAPH  \"",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Trim spaces, preserve case",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Context",
+          "node": "context",
+          "where": "Client / context provider",
+          "title": "Store the search query",
+          "text": "The setter updates searchTerm in TermProvider. The provider passes that value to useSearchTerm on the next render.",
+          "before": "searchTerm = \"\"",
+          "after": "searchTerm = \"GRAPH\"",
+          "change": "The provider now exposes search state, results, status, and retry through TermContext.",
+          "file": "frontend/src/provider.tsx",
+          "start": 16,
+          "end": 25,
+          "edges": [
+            [
+              "form",
+              "context"
+            ]
+          ],
+          "values": {
+            "form": "input = \"  GRAPH  \"",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Store the search query",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Query",
+          "node": "query",
+          "where": "Client / React Query",
+          "title": "Start the query function",
+          "text": "The query is enabled because the name is not empty. This example starts with an empty cache, so React Query calls searchTerms.",
+          "before": "No cached search result",
+          "after": "key = [\"terms\", \"GRAPH\"]",
+          "change": "A new useSearchTerm hook uses the plural “terms” key. Exact-term lookup now uses “term”.",
+          "file": "frontend/src/hooks.tsx",
+          "start": 29,
+          "end": 39,
+          "edges": [
+            [
+              "context",
+              "query"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Start the query function",
+            "tone": "normal",
+            "nodes": {
+              "query": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "HTTP",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Send the encoded query",
+          "text": "searchTerms builds the URL with URLSearchParams. fetch sends a GET request to the API. The search is now pending.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Send the encoded query",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "API",
+          "node": "api",
+          "where": "Server / FastAPI",
+          "title": "Bind the query parameter",
+          "text": "FastAPI reads q. The endpoint passes trimmed text as the Cypher parameter named “name”. The text is not inserted into the query.",
+          "before": "q = \"GRAPH\"",
+          "after": "parameters = {name: \"GRAPH\"}",
+          "change": "The new /terms/ route searches with a case-insensitive substring condition.",
+          "file": "api/main.py",
+          "start": 64,
+          "end": 74,
+          "edges": [
+            [
+              "api",
+              "driver"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "q = \"GRAPH\"",
+            "driver": "name = \"GRAPH\"",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Bind the query parameter",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Database",
+          "node": "db",
+          "where": "Server / driver → Neo4j",
+          "title": "Compare without case differences",
+          "text": "Cypher applies toLower to the stored name and the parameter. Prefix and interior matches are returned.",
+          "before": "GRAPH / Graph theory",
+          "after": "graph / graph theory → match",
+          "change": "The new search route uses CONTAINS. The shared driver helper already existed.",
+          "file": "api/main.py",
+          "start": 64,
+          "end": 74,
+          "edges": [
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "q = \"GRAPH\"",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Compare without case differences",
+            "tone": "normal",
+            "nodes": {
+              "db": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Return",
+          "node": "action",
+          "where": "API → client / actions",
+          "title": "Check the returned terms",
+          "text": "The API returns the matching terms. The action parses JSON and checks that the response is an array with string IDs and names.",
+          "before": "HTTP 200 · JSON response",
+          "after": "Term[] · 2 valid entries",
+          "change": "Malformed search responses now produce an error instead of entering the result list.",
+          "file": "frontend/src/actions.tsx",
+          "start": 27,
+          "end": 45,
+          "edges": [
+            [
+              "db",
+              "driver"
+            ],
+            [
+              "driver",
+              "api"
+            ],
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "response received",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Check the returned terms",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "db",
+                "to": "driver",
+                "label": "Rows",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Data",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Render",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the matching cards",
+          "text": "React Query supplies the data to TermProvider. The provider exposes search.terms. TermsList reads that context and draws one card for each term.",
+          "before": "search.isFetching = true",
+          "after": "search.isSuccess = true\n2 matching cards",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory\nKnowledge graph",
+            "context": "terms = 2 results",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Show the matching cards",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 20,
+        "end": 29
+      },
+      "assertion": "The request uses trimmed input; both matches are returned; original input remains.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "select",
+      "group": "Main behavior",
+      "name": "Open a matching term",
+      "flow": [
+        {
+          "label": "Select",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Select a matching card",
+          "text": "The card calls setTerm with the selected name and clears searchTerm. The matching list disappears.",
+          "before": "2 result cards",
+          "after": "term = \"Graph theory\"",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 492,
+          "end": 499,
+          "values": {
+            "form": "Graph theory selected",
+            "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
+            "query": "[\"term\", \"Graph theory\"]",
+            "action": "not called yet",
+            "api": "awaiting detail request",
+            "driver": "idle",
+            "db": "unchanged"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Select a matching card",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Query",
+          "node": "query",
+          "where": "Workflow / query",
+          "title": "Start the detail query",
+          "text": "useFetchTerm uses the singular term key. It calls getTerm with the selected name.",
+          "before": "No cached detail",
+          "after": "[\"term\", \"Graph theory\"]",
+          "file": "frontend/src/hooks.tsx",
+          "start": 19,
+          "end": 27,
+          "values": {
+            "form": "Graph theory selected",
+            "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
+            "query": "detail query pending",
+            "action": "not called yet",
+            "api": "awaiting detail request",
+            "driver": "idle",
+            "db": "unchanged"
+          },
+          "edges": [
+            [
+              "context",
+              "query"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Start the detail query",
+            "tone": "normal",
+            "nodes": {
+              "query": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "HTTP",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Fetch one term",
+          "text": "getTerm encodes the selected name in the URL path.",
+          "before": "Graph theory",
+          "after": "GET /terms/Graph%20theory",
+          "file": "frontend/src/actions.tsx",
+          "start": 49,
+          "end": 59,
+          "values": {
+            "form": "Graph theory selected",
+            "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
+            "query": "[\"term\", \"Graph theory\"]",
+            "action": "GET /terms/Graph%20theory",
+            "api": "awaiting detail request",
+            "driver": "idle",
+            "db": "unchanged"
+          },
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Fetch one term",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Read",
+          "node": "api",
+          "where": "Workflow / api",
+          "title": "Read the exact name",
+          "text": "The API matches the exact capitalized name and returns one TermNode.",
+          "before": "term_name = \"Graph theory\"",
+          "after": "1 term returned",
+          "file": "api/main.py",
+          "start": 80,
+          "end": 93,
+          "values": {
+            "form": "Graph theory selected",
+            "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
+            "query": "[\"term\", \"Graph theory\"]",
+            "action": "not called yet",
+            "api": "200 · one term",
+            "driver": "1 row",
+            "db": "1 exact match"
+          },
+          "edges": [
+            [
+              "api",
+              "driver"
+            ],
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Read the exact name",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Details",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Show the term details",
+          "text": "The test checks the Edit button and saved definition. It also checks that the matching list is gone.",
+          "before": "Matching list hidden",
+          "after": "Edit button + definition visible",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 591,
+          "end": 610,
+          "values": {
+            "form": "Graph theory\nFirst result details",
+            "context": "term = \"Graph theory\"\nsearchTerm = \"\"",
+            "query": "detail success",
+            "action": "one term",
+            "api": "200",
+            "driver": "1 row",
+            "db": "1 exact match"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Show the term details",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 30,
+        "end": 33
+      },
+      "assertion": "Edit button and saved definition visible; matching list removed.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "retry",
+      "group": "Main behavior",
+      "name": "Retry a failed search",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject the failed response",
+          "text": "The action rejects the response. React Query records the error.",
+          "before": "Search request pending",
+          "after": "The database is unavailable. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 23,
+          "end": 25,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject the failed response",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "503",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe database is unavailable. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 113,
+        "end": 129
+      },
+      "assertion": "Repeat submit and Retry each send a request; recovery shows a result and removes the alert.",
+      "kind": "Simulated failure → real recovery",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "special",
+      "group": "Edge cases",
+      "name": "Encode special characters",
+      "flow": [
+        {
+          "label": "Submit",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Trim the submitted text",
+          "text": "The user submits “  GRAPH  ”. The form removes outer spaces and passes the query to the context setter.",
+          "before": "lookupTerm = \"  CAFÉ & ?# / graph  \"",
+          "after": "query = \"CAFÉ & ?# / graph\"",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [],
+          "values": {
+            "form": "input = \"  CAFÉ & ?# / graph  \"",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Trim the submitted text",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Context",
+          "node": "context",
+          "where": "Client / context provider",
+          "title": "Store the search query",
+          "text": "The setter updates searchTerm in TermProvider. The provider passes that value to useSearchTerm on the next render.",
+          "before": "searchTerm = \"\"",
+          "after": "searchTerm = \"CAFÉ & ?# / graph\"",
+          "change": "The provider now exposes search state, results, status, and retry through TermContext.",
+          "file": "frontend/src/provider.tsx",
+          "start": 16,
+          "end": 25,
+          "edges": [
+            [
+              "form",
+              "context"
+            ]
+          ],
+          "values": {
+            "form": "input = \"  CAFÉ & ?# / graph  \"",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Store the search query",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Query",
+          "node": "query",
+          "where": "Client / React Query",
+          "title": "Start the query function",
+          "text": "The query is enabled because the name is not empty. This example starts with an empty cache, so React Query calls searchTerms.",
+          "before": "No cached search result",
+          "after": "key = [\"terms\", \"CAFÉ & ?# / graph\"]",
+          "change": "A new useSearchTerm hook uses the plural “terms” key. Exact-term lookup now uses “term”.",
+          "file": "frontend/src/hooks.tsx",
+          "start": 29,
+          "end": 39,
+          "edges": [
+            [
+              "context",
+              "query"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Start the query function",
+            "tone": "normal",
+            "nodes": {
+              "query": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "HTTP",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Encode special characters",
+          "text": "URLSearchParams encodes the accents, ampersand, question mark, hash, slash, and spaces as one q parameter.",
+          "before": "partialTermName = \"CAFÉ & ?# / graph\"",
+          "after": "q=CAF%C3%89+%26+%3F%23+%2F+graph",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
+            "action": "q=CAF%C3%89+%26+%3F%23+%2F+graph",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Encode special characters",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "API",
+          "node": "api",
+          "where": "Server / FastAPI",
+          "title": "Bind the query parameter",
+          "text": "FastAPI reads q. The endpoint passes trimmed text as the Cypher parameter named “name”. The text is not inserted into the query.",
+          "before": "q = \"CAFÉ & ?# / graph\"",
+          "after": "parameters = {name: \"CAFÉ & ?# / graph\"}",
+          "change": "The new /terms/ route searches with a case-insensitive substring condition.",
+          "file": "api/main.py",
+          "start": 64,
+          "end": 74,
+          "edges": [
+            [
+              "api",
+              "driver"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
+            "action": "GET ?q=CAFÉ & ?# / graph",
+            "api": "q = \"CAFÉ & ?# / graph\"",
+            "driver": "name = \"CAFÉ & ?# / graph\"",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Bind the query parameter",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Database",
+          "node": "db",
+          "where": "Server / driver → Neo4j",
+          "title": "Read the matching nodes",
+          "text": "The parameter is decoded to the original text. Two example names contain that full fragment.",
+          "before": "2 example Term nodes",
+          "after": "2 matching rows",
+          "change": "The new search route uses CONTAINS. The shared driver helper already existed.",
+          "file": "api/database.py",
+          "start": 12,
+          "end": 16,
+          "edges": [
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "[\"terms\", \"CAFÉ & ?# / graph\"] · pending",
+            "action": "GET ?q=CAFÉ & ?# / graph",
+            "api": "q = \"CAFÉ & ?# / graph\"",
+            "driver": "2 rows returned",
+            "db": "2 matching special-character names"
+          },
+          "visual": {
+            "message": "Read the matching nodes",
+            "tone": "normal",
+            "nodes": {
+              "db": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Return",
+          "node": "action",
+          "where": "API → client / actions",
+          "title": "Check the returned terms",
+          "text": "The API returns the matching terms. The action parses JSON and checks that the response is an array with string IDs and names.",
+          "before": "HTTP 200 · JSON response",
+          "after": "Term[] · 2 valid entries",
+          "change": "Malformed search responses now produce an error instead of entering the result list.",
+          "file": "frontend/src/actions.tsx",
+          "start": 27,
+          "end": 45,
+          "edges": [
+            [
+              "db",
+              "driver"
+            ],
+            [
+              "driver",
+              "api"
+            ],
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"CAFÉ & ?# / graph\"",
+            "query": "response received",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Check the returned terms",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "db",
+                "to": "driver",
+                "label": "Rows",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Data",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Render",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the matching cards",
+          "text": "Both matching names are shown. The original input, including outer spaces, remains in the form.",
+          "before": "search.isFetching = true",
+          "after": "search.isSuccess = true\n2 matching cards",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Interior café & ?# / graph\nCafé & ?# / graph second",
+            "context": "terms = 2 results",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Show the matching cards",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 11,
+        "end": 29
+      },
+      "assertion": "The full special-character query survives the URL; both matching IDs return.",
+      "kind": "Full-stack test",
+      "records": "Interior café & ?# / graph\nCafé & ?# / graph second"
+    },
+    {
+      "id": "blank",
+      "group": "Edge cases",
+      "name": "Reject blank input; preserve results",
+      "flow": [
+        {
+          "label": "Submit",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Submit spaces only",
+          "text": "The input contains three spaces. The form trims the text before it checks the value.",
+          "before": "lookupTerm = \"   \"",
+          "after": "query = \"\"",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [],
+          "values": {
+            "form": "input = \"   \"",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Submit spaces only",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Stop",
+          "node": "form",
+          "where": "Client / validation",
+          "title": "Stop before the request",
+          "text": "The empty query sets the validation message and returns. The provider, action, API, and database receive no new search.",
+          "before": "query = \"\"",
+          "after": "“Enter a term to search.”\n0 HTTP requests",
+          "change": "Blank input is blocked in the client. The API itself still accepts a present blank q value.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 24,
+          "end": 29,
+          "edges": [],
+          "values": {
+            "form": "Enter a term to search.",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Stop before the request · no additional request is sent.",
+            "tone": "warning",
+            "nodes": {
+              "form": "Stopped here"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Correct",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Correct the blank query",
+          "text": "The user enters a valid term. The validation state clears and one request is sent.",
+          "before": "Blank query; 0 requests",
+          "after": "Valid query; 1 request",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Correct the blank query",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Results",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the corrected result",
+          "text": "The test checks a visible result and cleared validation.",
+          "before": "Validation error",
+          "after": "Result visible; no alert",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "terms = 2 results",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Show the corrected result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Preserve",
+          "node": "form",
+          "where": "Client / validation",
+          "title": "Keep the result after another blank submit",
+          "text": "The user submits spaces again. Validation returns, but the result remains and no extra request is sent.",
+          "before": "1 result; 1 request",
+          "after": "Same result; still 1 request",
+          "change": "Blank input is blocked in the client. The API itself still accepts a present blank q value.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 24,
+          "end": 29,
+          "edges": [],
+          "values": {
+            "form": "Graph theory\nEnter a term to search.",
+            "context": "terms = 2 results",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Keep the result after another blank submit · no additional request is sent.",
+            "tone": "warning",
+            "nodes": {
+              "form": "Stopped here"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 36,
+        "end": 55
+      },
+      "assertion": "No request for blank input; correction works; a later blank submit keeps the result.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "pending",
+      "group": "Edge cases",
+      "name": "Block duplicates while a search is pending",
+      "flow": [
+        {
+          "label": "Wait",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Hold the first request",
+          "text": "The test holds a real GET request. The Search button is disabled while the request is pending.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Hold the first request",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Block",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Block another submit",
+          "text": "Pressing Enter while isFetching is true returns before the setter is called.",
+          "before": "1 request pending",
+          "after": "Still 1 request",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 25,
+          "values": {
+            "form": "Searching… · disabled",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "edges": [],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Block another submit · no additional request is sent.",
+            "tone": "warning",
+            "nodes": {
+              "form": "Stopped here"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Edit",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep a new input value",
+          "text": "The user can edit the form while the first search is pending. The active query does not change. Enter still sends no second request.",
+          "before": "lookupTerm = \"GRAPH\"",
+          "after": "lookupTerm = \"TREE\"",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 11,
+          "end": 25,
+          "values": {
+            "form": "input = \"TREE\"\n1 request pending",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "edges": [],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep a new input value",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": []
+          }
+        },
+        {
+          "label": "Finish",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Finish the first search",
+          "text": "The first result appears. The form still contains TREE. Only one request has been sent.",
+          "before": "GRAPH pending; input TREE",
+          "after": "GRAPH result; input TREE",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Input: TREE\nResult: Graph theory",
+            "context": "results for GRAPH",
+            "query": "success · 2 results",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "2 matches"
+          },
+          "visual": {
+            "message": "Finish the first search",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Submit edit",
+          "node": "form",
+          "where": "Client / search form",
+          "title": "Submit the edited query",
+          "text": "After the first search finishes, Search can submit TREE. This is the second request.",
+          "before": "1 completed request",
+          "after": "2 total requests",
+          "change": "Search submission replaces the previous exact-term lookup flow. Blank text now shows a validation message.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 21,
+          "end": 35,
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching TREE…",
+            "context": "searchTerm = \"TREE\"",
+            "query": "[\"terms\", \"TREE\"]",
+            "action": "GET ?q=TREE",
+            "api": "awaiting response",
+            "driver": "not called",
+            "db": "2 stored nodes"
+          },
+          "visual": {
+            "message": "Submit the edited query",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Replace",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Replace the old result",
+          "text": "The edited query result appears. The old result is removed.",
+          "before": "Graph theory result",
+          "after": "Tree result only",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Tree",
+            "context": "terms for TREE",
+            "query": "TREE success · 1 result",
+            "action": "2 valid terms",
+            "api": "200 · Term[]",
+            "driver": "2 rows returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Replace the old result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 63,
+        "end": 81
+      },
+      "assertion": "One pending request despite Enter; edited input remains; the next submit replaces results.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "empty",
+      "group": "Edge cases",
+      "name": "Show no matches without a service error",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Search for a missing name",
+          "text": "The test requests “no matches” and intercepts the response.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "input = \"no matches\"",
+            "context": "searchTerm = \"no matches\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=no+matches",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Search for a missing name",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Empty array",
+          "node": "action",
+          "where": "API → client / actions",
+          "title": "Accept an empty array",
+          "text": "The simulated response is HTTP 200 with []. The action accepts an empty array as valid.",
+          "before": "200 · []",
+          "after": "terms = []",
+          "change": "Malformed search responses now produce an error instead of entering the result list.",
+          "file": "frontend/src/actions.tsx",
+          "start": 27,
+          "end": 45,
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "returns []",
+            "api": "200 · [] · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Accept an empty array",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "No matches",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Show no matches without an alert",
+          "text": "TermsList uses the success-plus-empty-array branch. The test checks the status message, no alert, and retained input.",
+          "before": "isSuccess = true; terms = []",
+          "after": "No terms match “no matches”.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 450,
+          "end": 458,
+          "values": {
+            "form": "No terms match “no matches”.",
+            "context": "terms = []",
+            "query": "success · 0 results",
+            "action": "[]",
+            "api": "200 · []",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Show no matches without an alert",
+            "tone": "normal",
+            "nodes": {
+              "form": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "normal"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 133,
+        "end": 138
+      },
+      "assertion": "No-match status visible; no alert; input retained.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "server",
+      "group": "Edge cases",
+      "name": "Handle a server error (503)",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject the failed response",
+          "text": "The action rejects the response. React Query records the error.",
+          "before": "Search request pending",
+          "after": "The database is unavailable. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 23,
+          "end": 25,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject the failed response",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "503",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe database is unavailable. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "503 shows the expected alert; input remains; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "unknown404",
+      "group": "Edge cases",
+      "name": "Treat an unknown 404 as an error",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject the failed response",
+          "text": "The action rejects the response. React Query records the error.",
+          "before": "Search request pending",
+          "after": "Search route unavailable.",
+          "file": "frontend/src/actions.tsx",
+          "start": 23,
+          "end": 25,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "404 · ROUTE_NOT_FOUND · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject the failed response",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "404",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nSearch route unavailable.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "404 · ROUTE_NOT_FOUND · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "Unknown 404 shows an alert, not a no-match status; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "nonjson",
+      "group": "Edge cases",
+      "name": "Handle a non-JSON error response",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Keep the fallback error message",
+          "text": "readApiError cannot parse the HTML as JSON. It keeps the readable fallback message.",
+          "before": "Search request pending",
+          "after": "Search failed. Try again.",
+          "file": "frontend/src/api-errors.ts",
+          "start": 26,
+          "end": 47,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "500 · HTML · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the fallback error message",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "500",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nSearch failed. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "500 · HTML · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "The fallback error appears; input remains; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "malformed",
+      "group": "Edge cases",
+      "name": "Reject malformed JSON",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject invalid JSON",
+          "text": "response.json() throws. The action reports an invalid response.",
+          "before": "Search request pending",
+          "after": "The search service returned an invalid response. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 27,
+          "end": 32,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · malformed JSON · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject invalid JSON",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe search service returned an invalid response. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · malformed JSON · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "Malformed JSON produces the invalid-response alert; input remains; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "nonarray",
+      "group": "Edge cases",
+      "name": "Reject a non-array success response",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject a non-array value",
+          "text": "Array.isArray returns false for the object. The action throws an error.",
+          "before": "Search request pending",
+          "after": "The search service returned an invalid response. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 33,
+          "end": 44,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · {} · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject a non-array value",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe search service returned an invalid response. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · {} · simulated",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "An object response produces the invalid-response alert; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "entries",
+      "group": "Edge cases",
+      "name": "Reject invalid term entries",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "visual": {
+            "message": "Submit a search",
+            "tone": "normal",
+            "nodes": {
+              "action": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Reject invalid entries",
+          "text": "Each item must be a non-null object with string id and name values. This response fails that check.",
+          "before": "Search request pending",
+          "after": "The search service returned an invalid response. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 33,
+          "end": 44,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · [null, {id:1,name:false}]",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Reject invalid entries",
+            "tone": "error",
+            "nodes": {
+              "action": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "action"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe search service returned an invalid response. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "200 · [null, {id:1,name:false}]",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Keep the input and show the error",
+            "tone": "error",
+            "nodes": {
+              "form": "× Rejected"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [
+              "form"
+            ],
+            "restored": [],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "not exercised by test",
+            "db": "not exercised by test"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Request the same query again",
+            "tone": "normal",
+            "nodes": {
+              "context": "Active"
+            },
+            "muted": [
+              "driver",
+              "db"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "form",
+                "to": "context",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "Run",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Show the recovered result",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Complete"
+            },
+            "muted": [],
+            "failed": [],
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Render",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "Invalid entries produce the invalid-response alert; retry can recover.",
+      "kind": "Simulated response",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "network",
+      "group": "Edge cases",
+      "name": "Handle a network failure",
+      "flow": [
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Submit a search",
+          "text": "The form has passed GRAPH through the provider and query hook. The test intercepts this request.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "query",
+              "action"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "not reached in this test",
+            "driver": "not called",
+            "db": "not called"
+          },
+          "visual": {
+            "message": "GET request starts. It will be aborted before an API response.",
+            "tone": "normal",
+            "nodes": {
+              "action": "Sending",
+              "api": "Not reached",
+              "driver": "Not reached",
+              "db": "Not reached"
+            },
+            "muted": [
+              "api",
+              "driver",
+              "db"
+            ],
+            "breakLink": [
+              "action",
+              "api"
+            ],
+            "attempt": true,
+            "motions": [
+              {
+                "from": "query",
+                "to": "action",
+                "label": "GRAPH",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "blocked"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Reject",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Catch the failed fetch",
+          "text": "The test aborts the browser request. fetch rejects before an HTTP response is available.",
+          "before": "Search request pending",
+          "after": "Unable to reach the search service. Try again.",
+          "file": "frontend/src/actions.tsx",
+          "start": 15,
+          "end": 21,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "not reached in this test",
+            "driver": "not called",
+            "db": "not called"
+          },
+          "edges": [],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Network failure · request aborted. No HTTP response returns.",
+            "tone": "error",
+            "nodes": {
+              "action": "× FETCH FAILED",
+              "api": "Not reached",
+              "driver": "Not reached",
+              "db": "Not reached"
+            },
+            "failed": [
+              "action"
+            ],
+            "muted": [
+              "api",
+              "driver",
+              "db"
+            ],
+            "breakLink": [
+              "action",
+              "api"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "blocked"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Keep the input and show the error",
+          "text": "TermsList shows an alert. The input stays in the form. This is not the “No terms match” state.",
+          "before": "search.isFetching = true",
+          "after": "search.isError = true",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nUnable to reach the search service. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "not reached in this test",
+            "driver": "not called",
+            "db": "not called"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "The connection is still broken. The client keeps the input and shows the error.",
+            "tone": "error",
+            "nodes": {
+              "form": "Error shown",
+              "context": "Error stored",
+              "query": "Error",
+              "action": "× FETCH FAILED",
+              "api": "Not reached",
+              "driver": "Not reached",
+              "db": "Not reached"
+            },
+            "failed": [
+              "form",
+              "action"
+            ],
+            "muted": [
+              "api",
+              "driver",
+              "db"
+            ],
+            "breakLink": [
+              "action",
+              "api"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Restore",
+          "node": "action",
+          "where": "Workflow / action",
+          "title": "Restore the connection for the retry",
+          "text": "The test removes the request-abort rule. The previous error stays on screen until Retry search succeeds.",
+          "before": "Requests aborted by test",
+          "after": "Next request can reach the API",
+          "file": "frontend/e2e/search.spec.mjs",
+          "start": 125,
+          "end": 129,
+          "values": {
+            "form": "Search failed\nUnable to reach the search service. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "abort rule removed",
+            "api": "ready for next request",
+            "driver": "not called",
+            "db": "not called"
+          },
+          "edges": [],
+          "change": "The retry test removes its simulated failure before checking recovery.",
+          "visual": {
+            "message": "Connection restored · the old alert remains until the retry succeeds.",
+            "tone": "success",
+            "nodes": {
+              "action": "✓ CONNECTED",
+              "api": "Ready",
+              "form": "Previous error"
+            },
+            "restored": [
+              "action"
+            ],
+            "motions": []
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "After the abort rule is removed, Retry search sends the same query again. This request can reach the API.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request received",
+            "driver": "query pending",
+            "db": "available"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Retry · the request now reaches the API and database.",
+            "tone": "normal",
+            "nodes": {
+              "action": "Retrying",
+              "api": "Request received",
+              "db": "Available"
+            },
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Retry",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "GRAPH",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "q",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the test removes the simulated failure, a retry shows the saved term and clears the alert.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Recovery · HTTP 200 returns. The result replaces the error.",
+            "tone": "success",
+            "nodes": {
+              "form": "✓ Result shown",
+              "action": "200 OK",
+              "api": "200 OK",
+              "db": "Available"
+            },
+            "restored": [
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Result",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 96,
+        "end": 129
+      },
+      "assertion": "Network failure shows the connection message; input remains; retry can recover.",
+      "kind": "Simulated network failure",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "outage",
+      "group": "Edge cases",
+      "name": "Recover after a database outage",
+      "flow": [
+        {
+          "label": "Outage",
+          "node": "db",
+          "where": "Workflow / db",
+          "title": "Stop the test database",
+          "text": "The test stops its database, then submits a search. The example records remain stored but cannot be read.",
+          "before": "Database available",
+          "after": "Database unavailable",
+          "file": "frontend/e2e/search.spec.mjs",
+          "start": 141,
+          "end": 147,
+          "values": {
+            "form": "input = \"  GRAPH  \"",
+            "context": "searchTerm = \"\"",
+            "query": "disabled",
+            "action": "not called",
+            "api": "not called",
+            "driver": "not called",
+            "db": "stopped"
+          },
+          "edges": [],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Database offline · stored records remain, but queries cannot run.",
+            "tone": "error",
+            "nodes": {
+              "db": "× OFFLINE",
+              "driver": "No connection"
+            },
+            "failed": [
+              "db"
+            ],
+            "dbOffline": true,
+            "breakLink": [
+              "driver",
+              "db"
+            ],
+            "motions": []
+          }
+        },
+        {
+          "label": "Request",
+          "node": "action",
+          "where": "Client / actions",
+          "title": "Send the encoded query",
+          "text": "The search reaches the API, but the driver cannot reach Neo4j.",
+          "before": "partialTermName = \"GRAPH\"",
+          "after": "GET /terms/?q=GRAPH",
+          "change": "A new search action encodes the query and checks HTTP and response errors.",
+          "file": "frontend/src/actions.tsx",
+          "start": 11,
+          "end": 25,
+          "edges": [
+            [
+              "action",
+              "api"
+            ],
+            [
+              "api",
+              "driver"
+            ],
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "[\"terms\", \"GRAPH\"] · pending",
+            "action": "GET ?q=GRAPH",
+            "api": "awaiting response",
+            "driver": "connection failed",
+            "db": "stopped"
+          },
+          "visual": {
+            "message": "The API receives GET. The database connection fails before any rows return.",
+            "tone": "error",
+            "nodes": {
+              "api": "Request received",
+              "driver": "× CONNECTION FAILED",
+              "db": "× OFFLINE"
+            },
+            "failed": [
+              "driver",
+              "db"
+            ],
+            "dbOffline": true,
+            "breakLink": [
+              "driver",
+              "db"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "blocked"
+              }
+            ]
+          }
+        },
+        {
+          "label": "503",
+          "node": "api",
+          "where": "Workflow / api",
+          "title": "Return the database error",
+          "text": "The error handler maps ServiceUnavailable to HTTP 503 with code DATABASE_UNAVAILABLE.",
+          "before": "Driver connection failure",
+          "after": "503 · DATABASE_UNAVAILABLE",
+          "file": "api/errors.py",
+          "start": 67,
+          "end": 79,
+          "values": {
+            "form": "Searching…",
+            "context": "searchTerm = \"GRAPH\"",
+            "query": "response pending",
+            "action": "503 received",
+            "api": "503 · DATABASE_UNAVAILABLE",
+            "driver": "ServiceUnavailable",
+            "db": "stopped"
+          },
+          "edges": [
+            [
+              "driver",
+              "api"
+            ],
+            [
+              "api",
+              "action"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "The API is running. It returns HTTP 503 because Neo4j is offline.",
+            "tone": "error",
+            "nodes": {
+              "api": "503 RESPONSE",
+              "driver": "Connection failed",
+              "db": "× OFFLINE",
+              "action": "503 received"
+            },
+            "failed": [
+              "driver",
+              "db"
+            ],
+            "dbOffline": true,
+            "breakLink": [
+              "driver",
+              "db"
+            ],
+            "motions": [
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "api",
+                "to": "action",
+                "label": "503",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Error",
+          "node": "form",
+          "where": "Workflow / form",
+          "title": "Preserve the user input",
+          "text": "The error is shown in an alert. The test checks that the input stays in the form.",
+          "before": "Search pending",
+          "after": "Error shown; input retained",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 460,
+          "end": 477,
+          "values": {
+            "form": "Search failed\nThe database is unavailable. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · DATABASE_UNAVAILABLE",
+            "driver": "ServiceUnavailable",
+            "db": "stopped"
+          },
+          "edges": [
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "The client shows the database error. Neo4j is still offline.",
+            "tone": "error",
+            "nodes": {
+              "form": "Error shown",
+              "query": "Error",
+              "api": "503 RESPONSE",
+              "driver": "Connection failed",
+              "db": "× OFFLINE"
+            },
+            "failed": [
+              "form",
+              "driver",
+              "db"
+            ],
+            "dbOffline": true,
+            "breakLink": [
+              "driver",
+              "db"
+            ],
+            "motions": [
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Error",
+                "kind": "error"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Alert",
+                "kind": "error"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Restart",
+          "node": "db",
+          "where": "Workflow / db",
+          "title": "Restart the test database",
+          "text": "The test restarts the database before it clicks Retry search.",
+          "before": "Database stopped",
+          "after": "Database available",
+          "file": "frontend/e2e/search.spec.mjs",
+          "start": 153,
+          "end": 156,
+          "values": {
+            "form": "Search failed\nThe database is unavailable. Try again.",
+            "context": "errorMessage set",
+            "query": "error · automatic retry off",
+            "action": "throws Error",
+            "api": "503 · DATABASE_UNAVAILABLE",
+            "driver": "ServiceUnavailable",
+            "db": "available"
+          },
+          "edges": [],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Database restarted · the connection is available. The client still has the old error.",
+            "tone": "success",
+            "nodes": {
+              "db": "✓ ONLINE",
+              "driver": "Ready",
+              "form": "Previous error"
+            },
+            "restored": [
+              "db"
+            ],
+            "motions": []
+          }
+        },
+        {
+          "label": "Retry",
+          "node": "context",
+          "where": "Workflow / context",
+          "title": "Request the same query again",
+          "text": "Retry search calls refetchSearch. The input remains in the form. Automatic retries are disabled.",
+          "before": "search.isError = true",
+          "after": "refetchSearch()",
+          "file": "frontend/src/provider.tsx",
+          "start": 65,
+          "end": 75,
+          "values": {
+            "form": "Searching… · input retained",
+            "context": "same searchTerm",
+            "query": "refetching",
+            "action": "new GET request",
+            "api": "request sent",
+            "driver": "ServiceUnavailable",
+            "db": "available"
+          },
+          "edges": [
+            [
+              "form",
+              "context"
+            ],
+            [
+              "context",
+              "query"
+            ],
+            [
+              "query",
+              "action"
+            ],
+            [
+              "action",
+              "api"
+            ]
+          ],
+          "change": "The provider exposes a manual retry action for search.",
+          "visual": {
+            "message": "Retry · the query now crosses the restored database connection.",
+            "tone": "normal",
+            "nodes": {
+              "db": "ONLINE",
+              "driver": "Query sent",
+              "api": "Retry received",
+              "action": "Retrying"
+            },
+            "motions": [
+              {
+                "from": "context",
+                "to": "query",
+                "label": "Retry",
+                "kind": "normal"
+              },
+              {
+                "from": "query",
+                "to": "action",
+                "label": "GRAPH",
+                "kind": "normal"
+              },
+              {
+                "from": "action",
+                "to": "api",
+                "label": "GET",
+                "kind": "normal"
+              },
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Recover",
+          "node": "form",
+          "where": "Client / query → context → results",
+          "title": "Show the recovered result",
+          "text": "After the database restarts, Retry search returns the saved term. The alert is removed.",
+          "before": "Search error shown",
+          "after": "Result visible · alert removed",
+          "change": "Users can see multiple matches and select a card to open its details.",
+          "file": "frontend/src/terms/Term.tsx",
+          "start": 481,
+          "end": 489,
+          "edges": [
+            [
+              "api",
+              "action"
+            ],
+            [
+              "action",
+              "query"
+            ],
+            [
+              "query",
+              "context"
+            ],
+            [
+              "context",
+              "form"
+            ]
+          ],
+          "values": {
+            "form": "Graph theory",
+            "context": "1 result · error cleared",
+            "query": "success · 1 result",
+            "action": "1 valid term",
+            "api": "200 · Term[]",
+            "driver": "1 row returned",
+            "db": "1 match"
+          },
+          "visual": {
+            "message": "Recovery · Neo4j returns a row. HTTP 200 replaces the alert with the result.",
+            "tone": "success",
+            "nodes": {
+              "db": "✓ ONLINE",
+              "driver": "1 row",
+              "api": "200 OK",
+              "action": "200 OK",
+              "form": "✓ Result shown"
+            },
+            "restored": [
+              "db",
+              "form"
+            ],
+            "motions": [
+              {
+                "from": "db",
+                "to": "driver",
+                "label": "Row",
+                "kind": "success"
+              },
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Term",
+                "kind": "success"
+              },
+              {
+                "from": "api",
+                "to": "action",
+                "label": "200",
+                "kind": "success"
+              },
+              {
+                "from": "action",
+                "to": "query",
+                "label": "Term[]",
+                "kind": "success"
+              },
+              {
+                "from": "query",
+                "to": "context",
+                "label": "Data",
+                "kind": "success"
+              },
+              {
+                "from": "context",
+                "to": "form",
+                "label": "Result",
+                "kind": "success"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 141,
+        "end": 158
+      },
+      "assertion": "503 + DATABASE_UNAVAILABLE; input retained; restart and retry restore the result.",
+      "kind": "Database stopped and restarted by test",
+      "records": "Graph theory\nKnowledge graph"
+    },
+    {
+      "id": "apiBlank",
+      "group": "Edge cases",
+      "name": "Accept a blank query sent directly to the API",
+      "flow": [
+        {
+          "label": "Direct GET",
+          "node": "api",
+          "where": "Workflow / api",
+          "title": "Send a blank q to the API",
+          "text": "This test calls the API directly. It bypasses the form, which blocks blank input.",
+          "before": "q = \"   \"",
+          "after": "q.strip() = \"\"",
+          "file": "api/main.py",
+          "start": 64,
+          "end": 74,
+          "values": {
+            "form": "bypassed by test",
+            "context": "not used",
+            "query": "not used",
+            "action": "not used",
+            "api": "GET /terms/?q=",
+            "driver": "name = \"\"",
+            "db": "2 stored nodes"
+          },
+          "edges": [
+            [
+              "api",
+              "driver"
+            ]
+          ],
+          "change": "The new API route accepts a present blank query.",
+          "visual": {
+            "message": "Send a blank q to the API",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [
+              "form",
+              "context",
+              "query",
+              "action"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "api",
+                "to": "driver",
+                "label": "Query",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Match",
+          "node": "db",
+          "where": "Workflow / db",
+          "title": "Read terms with an empty substring",
+          "text": "Every string contains the empty string. The query can return all stored terms. The test checks that both saved terms are included.",
+          "before": "2 saved example terms",
+          "after": "Both saved IDs included",
+          "file": "api/main.py",
+          "start": 69,
+          "end": 77,
+          "values": {
+            "form": "bypassed by test",
+            "context": "not used",
+            "query": "not used",
+            "action": "not used",
+            "api": "200 · terms",
+            "driver": "matching rows",
+            "db": "all stored terms"
+          },
+          "edges": [
+            [
+              "driver",
+              "db"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Read terms with an empty substring",
+            "tone": "normal",
+            "nodes": {
+              "db": "Active"
+            },
+            "muted": [
+              "form",
+              "context",
+              "query",
+              "action"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "driver",
+                "to": "db",
+                "label": "Read",
+                "kind": "normal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Assert",
+          "node": "api",
+          "where": "Workflow / api",
+          "title": "Check the API response",
+          "text": "The test asserts HTTP 200 and that both saved IDs occur in the result. It does not assert that only these two terms exist.",
+          "before": "API response",
+          "after": "200 + expected IDs",
+          "file": "frontend/e2e/search.spec.mjs",
+          "start": 84,
+          "end": 94,
+          "values": {
+            "form": "bypassed by test",
+            "context": "not used",
+            "query": "not used",
+            "action": "not used",
+            "api": "200 · contains saved IDs",
+            "driver": "matching rows",
+            "db": "unchanged"
+          },
+          "edges": [
+            [
+              "db",
+              "driver"
+            ],
+            [
+              "driver",
+              "api"
+            ]
+          ],
+          "change": "Search behavior covered by the PR test assertions.",
+          "visual": {
+            "message": "Check the API response",
+            "tone": "normal",
+            "nodes": {
+              "api": "Active"
+            },
+            "muted": [
+              "form",
+              "context",
+              "query",
+              "action"
+            ],
+            "failed": [],
+            "restored": [],
+            "motions": [
+              {
+                "from": "db",
+                "to": "driver",
+                "label": "Rows",
+                "kind": "normal"
+              },
+              {
+                "from": "driver",
+                "to": "api",
+                "label": "Data",
+                "kind": "normal"
+              }
+            ]
+          }
+        }
+      ],
+      "test": {
+        "file": "frontend/e2e/search.spec.mjs",
+        "start": 84,
+        "end": 94
+      },
+      "assertion": "HTTP 200; both stored IDs included for empty and spaces-only q.",
+      "kind": "Full-stack test",
+      "records": "Graph theory\nKnowledge graph"
+    }
+  ]
+}

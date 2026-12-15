@@ -262,3 +262,10 @@ dialog textarea { width: 100%; resize: vertical; }
 #pr-picker-list { max-height: 45vh; overflow: auto; padding-inline-start: 1.4rem; }
 #pr-picker-list li + li { margin-top: .55rem; }
 #other-files { overflow-wrap: anywhere; }
+
+/* The architecture view and its supporting source workspace share the approved dark palette. */
+:root { color-scheme: dark; --board: #1c2433; --panel: #253145; --ink: #e8effa;
+  --muted: #b4c3d8; --line: #465873; --accent: #8cbcff; --on-accent: #1c2433; --active: #2c4160; }
+#source-workspace { min-width: 0; }
+#source-workspace > summary { cursor: pointer; color: var(--accent); padding: .75rem 0; }
+#source-workspace[open] { display: grid; gap: 1rem; }

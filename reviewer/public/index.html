@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terminology PR review</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/architecture.css">
   <script src="/app.mjs" type="module"></script>
 </head>
 <body>
@@ -20,6 +21,9 @@
     </div></div>
   </header>
   <main>
+    <section id="architecture-view" aria-label="Behavior architecture"><p class="hint">Loading architecture…</p></section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <details id="source-workspace"><summary>Source workspace and recordings</summary>
     <section class="architecture" aria-labelledby="architecture-title">
       <div class="section-heading">
         <h2 id="architecture-title" tabindex="-1">Architecture</h2>
@@ -35,7 +39,6 @@
       </div>
     </section>
 
-    <p id="status" class="status" role="status" aria-live="polite"></p>
     <section id="other-changes" class="panel" hidden>
       <h2>Other changes in the GitHub diff</h2>
       <p class="hint">These files are removed or cannot open in the source viewer.</p>
@@ -195,6 +198,7 @@
         </section>
       </div>
     </section>
+    </details>
     <footer>
       <a id="test-link" target="_blank" rel="noopener" hidden>Open browser test</a>
       <button id="overall-comment" disabled>Comment on PR</button>

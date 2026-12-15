@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createGitHub, diffLines } from "./github.mjs";
+import { architectureForReview } from "./architecture.mjs";
 import { startLive } from "./live.mjs";
 import { pilot } from "./pilot.mjs";
 import { canReadSource, loadWalkthrough, makeWalkthrough } from "./walkthrough.mjs";
@@ -17,6 +18,9 @@ const assets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ...["architecture.mjs", "architecture-icons.mjs"].map(file => ["/" + file, [file, "text/javascript; charset=utf-8"]]),
+  ["/architecture.css", ["architecture.css", "text/css; charset=utf-8"]],
+  ["/architecture.html", ["architecture.html", "text/html; charset=utf-8"]],
   ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
   ...[...pilot.steps.map(({ id }) => id), ...pilot.edgeCases.map(({ clip }) => clip).filter(Boolean)]
     .map((id) => [`/clips/${id}.webm`, [`clips/${id}.webm`, "video/webm"]]),
@@ -132,17 +136,31 @@ export async function createReviewer({
     const reviewedSources = new Set(tracked.filter((path) => canReadSource(path) &&
       (diff.has(path) || /^(?:frontend\/(?:src|e2e)\/|api\/|tests\/)/.test(path))));
     const readSource = async (file) => (await git(["show", pr.head + ":" + file])).stdout;
+    const architectureResult = await architectureForReview({
+      number, head: pr.head, pilot, hasPilot, manifest, sources: reviewedSources,
+      lineCount: async path => (await readSource(path)).split("\n").length,
+    });
+    // Architecture-only manifests also supply source-workspace navigation.
+    const navigationManifest = architectureResult.architecture && manifest?.data.number === number && !manifest.data.steps
+      ? { ...manifest, data: { ...manifest.data,
+          behavior: manifest.data.behavior || "Trace the behaviors covered by the reviewed tests.",
+          steps: architectureResult.architecture.behaviors.flatMap(behavior => behavior.flow.map(step => ({
+            title: step.title, detail: step.text, path: step.file, line: step.start,
+            test: { path: behavior.test.file, line: behavior.test.start, assertion: behavior.assertion },
+          }))),
+        } }
+      : manifest;
     const { walkthrough, recordings } = hasPilot
       ? { walkthrough: pilot, recordings: new Map() }
       : await makeWalkthrough({
-        number, pr, files, sources: reviewedSources, manifest, repository: pilot.repository,
+        number, pr, files, sources: reviewedSources, manifest: navigationManifest, repository: pilot.repository,
         lineCount: async (path) => (await readSource(path)).split("\n").length,
       });
     const editable = new Set(hasPilot
       ? pilot.layers.flatMap(({ files }) => files.map(({ path }) => path))
       : [...reviewedSources].filter((path) => path.startsWith("frontend/src/") || path.startsWith("api/")));
     return {
-      pr, viewer, diff, reviewedSources, readSource, walkthrough, recordings, editable, hasPilot,
+      pr, viewer, diff, reviewedSources, readSource, walkthrough, recordings, editable, hasPilot, ...architectureResult,
       unlisted: files.filter(({ filename }) => !reviewedSources.has(filename)).map(({ filename }) => filename),
       canLaunch: !playbackOnly && (hasPilot || pr.sameRepository === true),
       token: randomUUID(), saving: new Set(),
@@ -222,7 +240,7 @@ export async function createReviewer({
         return;
       }
       if (request.method === "GET" && path === "/api/review") {
-        json(response, { pilot: review.walkthrough, hasPilot: review.hasPilot, canLaunch: review.canLaunch,
+        json(response, { architecture: review.architecture, architectureStatus: review.architectureStatus, pilot: review.walkthrough, hasPilot: review.hasPilot, canLaunch: review.canLaunch,
           pr, viewer, token, changedFiles: [...diff.keys()], unlisted: review.unlisted,
           live: review.live, workspaceFiles: editorAssets ? [...reviewedSources].sort() : undefined });
         return;

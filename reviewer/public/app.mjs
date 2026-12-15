@@ -1,6 +1,7 @@
+import { mountArchitecture } from "./architecture.mjs";
 const byId = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const playback = params.get("view") === "desktop";
+const playback = ["desktop", "recordings"].includes(params.get("view"));
 const selectedPR = params.get("pr");
 let desktopIDE;
 const state = {
@@ -858,7 +859,7 @@ try {
     byId("architecture").dataset.fileReview = "";
     byId("architecture").setAttribute("aria-label", "Changed system areas");
   }
-  byId("live-controls").hidden = !canLaunch;
+  byId("live-controls").hidden = playback || !canLaunch;
   if (!playback) byId("live-app-panel").hidden = !canLaunch;
   byId("start").disabled = byId("launch-live").disabled = !canLaunch;
   if (live && !playback) connectLive(live);
@@ -901,6 +902,29 @@ try {
     }
   }
   if (pilot.layers.length) await renderWorkflow(pilot.layers[0]);
+  await mountArchitecture(byId("architecture-view"), {
+    review: state.review,
+    readSource: path => request("/api/source?" + new URLSearchParams({ path })),
+    onOpenSource: async step => {
+      byId("source-workspace").open = true;
+      const layer = pilot.layers.find(layer => layer.files.some(file => file.path === step.file)) || pilot.layers[0];
+      if (layer) await renderWorkflow(layer);
+      const fn = { path: step.file, start: step.start, end: step.end, line: step.start,
+        name: step.name, detail: step.text || "Inspect the assertions for " + step.behavior + "." };
+      state.frame = { name: step.behavior, detail: fn.detail, functions: [fn] };
+      for (const control of storyControls) control.removeAttribute("aria-current");
+      clip.pause();
+      showStepEvidence(state.frame);
+      showCaseEvidence("case-coverage", "case-coverage-list", []);
+      showCaseGaps([]);
+      byId("case-observation").hidden = true;
+      byId("clip-origin").textContent = "Source-based architecture step. Use the recordings list to open captured app behavior.";
+      byId("step-description").textContent = fn.detail;
+      byId("functions").replaceChildren(button(fn.name, "function-button", () => selectFunction(fn)));
+      await selectFunction(fn);
+      byId("workflow").scrollIntoView({ block: "start" });
+    },
+  });
 } catch (error) {
   status(error.message);
 }

@@ -15,7 +15,14 @@ record. Mark inferred reasons and keep uncovered behaviors visible.
 2. Name each changed behavior and the assertions that cover it. Call an
    assertion missing only after checking the tests at the reviewed commit.
    Start with one user action and follow its data across the affected components.
-3. To build a storyboard for a new PR, capture the app in an isolated run.
+3. Build the [architecture manifest](../../../reviewer/architecture.md) at the PR
+   head. Group the behaviors into **Main behavior** and **Edge cases**, using
+   actual test assertions. Put context, query, and action steps inside the
+   client. Describe network and database failures with failed components,
+   broken links, and recovery steps. Use **Play flow** for the full sequence,
+   **Play step** for one step, and **Pause / Resume** to inspect a handoff.
+   Do not describe the simulation as an executed test or live trace.
+   To add recorded evidence, capture the app in an isolated run.
    Use the [walkthrough format](../../../reviewer/README.md#attach-a-walkthrough)
    to pair each screenshot with the relevant source line and test assertion.
    Keep source explanations and observed results distinct. When a step shares

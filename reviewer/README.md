@@ -6,12 +6,51 @@ or append `&pr=NUMBER` to the desktop URL. The reviewer pins the source and
 comment targets to the selected revision.
 
 [Partial term search (PR #12)](https://github.com/lycho33/Terminology/pull/12) is
-the built-in example. For a new PR, the board groups changed files and tests.
-The skill can attach a storyboard with screenshots and test references for that
-revision. Until then, files are available to review and no screenshots appear.
-Use **Open GitHub diff** for removed files and other files the viewer cannot open.
+the built-in example. Its architecture view has 17 behaviors linked to the tests
+at that PR's head. The dropdown separates **Main behavior** from **Edge cases**.
+A new PR can attach its own behavior walkthrough. Without one, the reviewer
+shows a missing-evidence message and keeps changed files available in the
+**Source workspace and recordings** section. It does not reuse another PR's
+behavior list. Use **Open GitHub diff** for files the source viewer cannot open.
 
-## Start the desktop reviewer
+## Use the architecture view
+
+Select a behavior, then use the timeline or a component to select a step.
+The browser contains the form, context provider, query hook, and HTTP action.
+The API and database have separate shapes. Each step shows values, the handoff,
+and the relevant source. Network failures break the client/API link. Database
+outages mark the database offline; recovery restores its state.
+
+- **Play flow** starts at step 1, advances through all steps once, and stops.
+- **Play step** animates only the selected step and stops there.
+- **Pause** stops the timer and freezes the animation in place. **Resume**
+  continues from that position. These controls work in both playback modes.
+- Selecting another behavior or step stops playback. It does not auto-play.
+- **Step code** and **Test assertions** show exact source from the reviewed
+  commit. **Open in code workspace** opens that file and line in the full editor.
+
+The diagram uses illustrative values and timing. It sends no app or database
+requests. Test assertions and source-derived handoffs are identified separately.
+Recorded app evidence remains in **Source workspace and recordings** when
+using recordings mode.
+
+## Start the browser reviewer
+
+Use Node.js 24 or later and sign in to GitHub CLI with access to Terminology.
+From the repository root, run:
+
+```sh
+node reviewer/server.mjs
+```
+
+Open the loopback URL printed by the command. The architecture view and source
+links need neither Electron nor Docker. For the recorded app clips and the
+full-file source viewer, append `?view=recordings`. To select another PR in this
+mode, append `&pr=NUMBER`.
+
+The live app is optional. Its setup is described below.
+
+## Optional desktop reviewer
 
 From the repository root, sign in to GitHub CLI with access to Terminology and run:
 
@@ -20,7 +59,7 @@ npm ci --prefix reviewer/desktop
 npm start --prefix reviewer/desktop
 ```
 
-In the PR #12 example, select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
+Open **Source workspace and recordings**. In the PR #12 example, select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
 marks the parts with changes in the PR. Select a step to play its clip on the
 left and see its related code on the right. Use **Replay step** to play it again.
 The clips come from the reviewed PR running in an isolated test worktree. Steps
@@ -88,6 +127,10 @@ REVIEWER_TOOLING=/absolute/path/to/terminology node reviewer/server.mjs
 
 ## Attach a walkthrough
 
+Use the [architecture manifest format](architecture.md) for the behavior dropdown
+and animated timeline. The older screenshot format below can be used alone or
+with the architecture field.
+
 Create a local JSON file outside the reviewed source tree. Save PNG screenshots
 in the same folder. Start either reviewer with `REVIEWER_WALKTHROUGH` set to
 the JSON file's absolute path, then open the PR. The reviewer loads the
@@ -122,7 +165,7 @@ shows the evidence on the left and the linked source on the right.
 
 ## Walk through one change
 
-1. Pan or zoom the architecture board. Select **Frontend**, **API**, or **Neo4j**
+1. Open **Source workspace and recordings**. Pan or zoom the source board. Select **Frontend**, **API**, or **Neo4j**
    to show its storyboard. Use live Terminology on the left. Select a step and
    a related function to see the reviewed code on the right. With **Follow app
    actions** on, searching for `base` and opening **Graph database** selects the
@@ -150,7 +193,8 @@ the reviewer. The reviewer keeps the worktree if you saved source edits there.
 ## Check the reviewer
 
 ```sh
-node --test reviewer/reviewer.test.mjs
+node --test reviewer/reviewer.test.mjs reviewer/architecture.test.mjs
+node reviewer/architecture-smoke.mjs
 node reviewer/smoke.mjs
 node reviewer/desktop/smoke.mjs
 ```
@@ -168,7 +212,13 @@ The recorder starts a fresh test instance at the pinned PR revision. Set
 if you use it for the live setup. The **Submit search** clip holds the actual
 search request briefly so the loading state is visible.
 
-The smoke test reads the real PR metadata, runs the browser and isolated
+The architecture smoke test uses local PR metadata fixtures and real git-backed
+source. It checks all 94 individual step stops, all 17 complete flows, pause and
+resume, failure states, code links, reduced motion, and small screens. It needs
+Playwright from `frontend` or `REVIEWER_TOOLING`, but no GitHub or Docker session.
+Set `REVIEWER_BROWSER_CHANNEL=chrome` to use installed Chrome.
+
+The live smoke test reads the real PR metadata, runs the browser and isolated
 database, edits the frontend and API, and checks the resulting changes in the UI. It
 simulates GitHub submissions so it can check both comment payloads without
 leaving test comments on the PR. You can set `REVIEWER_TOOLING` for the smoke

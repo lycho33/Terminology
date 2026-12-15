@@ -24,6 +24,7 @@ try {
   page.setDefaultTimeout(12_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+  await page.locator("#source-workspace > summary").click();
   const pane = page.getByRole("region", { name: "Code workspace" });
   const clip = page.locator("#clip");
   const code = page.locator("#ide-editor");
