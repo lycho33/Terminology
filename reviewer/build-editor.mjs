@@ -6,7 +6,7 @@ export async function buildEditor() {
   await build({
     absWorkingDir: fileURLToPath(new URL(".", import.meta.url)),
     entryPoints: {
-      editor: "./editor.mjs",
+      editor: "./editor/editor.mjs",
       "editor.worker": "monaco-editor/esm/vs/editor/editor.worker.js",
       "ts.worker": "monaco-editor/esm/vs/language/typescript/ts.worker.js",
     },

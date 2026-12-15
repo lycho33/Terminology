@@ -177,8 +177,6 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-
 .case-gaps li { display: grid; gap: .28rem; justify-items: start; }
 .case-gaps button { padding: .2rem .4rem; font-size: .85rem; }
 [data-playback] #step-description { display: none; }
-[data-desktop-window] .page-header { -webkit-app-region: drag; padding-inline: 6rem; min-height: 3.5rem; }
-[data-desktop-window] .page-header a { -webkit-app-region: no-drag; }
 .launch-prompt { display: grid; justify-content: center; justify-items: center; align-content: center; gap: .65rem; min-height: 420px; color: var(--muted); text-align: center; }
 iframe { width: 100%; height: 440px; margin-top: .65rem; border: 1px solid var(--line); border-radius: 7px; }
 .observed { margin-top: .8rem; }
@@ -253,7 +251,6 @@ dialog textarea { width: 100%; resize: vertical; }
 
 @media (max-width: 540px) {
   .page-header { align-items: flex-start; }
-  [data-desktop-window] .page-header { padding: 2.7rem .8rem .85rem; }
   iframe { height: clamp(16rem, 60dvh, 24rem); }
 }
 

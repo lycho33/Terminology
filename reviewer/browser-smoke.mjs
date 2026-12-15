@@ -1,30 +1,49 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { once } from "node:events";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { pilot } from "../pilot.mjs";
+import { pilot } from "./pilot.mjs";
+import { createReviewer } from "./server.mjs";
+import { buildEditor } from "./build-editor.mjs";
 
-const require = createRequire(import.meta.url);
 const tooling = resolve(process.env.REVIEWER_TOOLING ?? ".");
-const { _electron: electron } = createRequire(join(tooling, "frontend/package.json"))("playwright");
-const profile = await mkdtemp(join(tmpdir(), "terminology-desktop-test-"));
-const env = { ...process.env, REVIEWER_DESKTOP_PROFILE: profile };
-delete env.ELECTRON_RUN_AS_NODE;
-let app;
-
+const { chromium } = createRequire(join(tooling, "frontend/package.json"))("playwright");
+const reviewer = await createReviewer({
+  playbackOnly: true,
+  editorAssets: await buildEditor(),
+  github: {
+    read: async number => ({number, head:pilot.head, base:"base", title:"Partial term search", state:"open", sameRepository:true}),
+    files: async () => [
+      {filename:"frontend/src/terms/Term.tsx"},
+      {filename:"api/main.py", patch:"@@ -70 +70 @@\n-old\n+new"},
+    ],
+    list: async () => [], viewer: async () => "fixture",
+  },
+});
+reviewer.server.listen(0, "127.0.0.1");
+await once(reviewer.server, "listening");
+const url = "http://127.0.0.1:" + reviewer.server.address().port;
+let browser;
 try {
-  app = await electron.launch({
-    executablePath: require("electron"),
-    args: [fileURLToPath(new URL("./main.mjs", import.meta.url))],
-    env,
-  });
-  const page = await app.firstWindow({ timeout: 15_000 });
+  browser = await chromium.launch({channel:process.env.REVIEWER_BROWSER_CHANNEL || undefined});
+  const page = await browser.newPage({viewport:{width:1420,height:1000}});
+  await page.goto(url);
   page.setDefaultTimeout(12_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
-  await page.locator("#source-workspace > summary").click();
+  const architecture = page.locator("#term-flow");
+  await architecture.locator(".code-row").first().waitFor();
+  assert.equal(await architecture.locator("#term-behavior option").count(), 17);
+  await architecture.getByRole("button", { name: "Play step", exact: true }).click();
+  await architecture.getByRole("button", { name: "Pause", exact: true }).click();
+  assert.ok(await architecture.getByRole("button", { name: "Resume", exact: true }).isVisible());
+  await architecture.getByRole("button", { name: "Test assertions", exact: true }).click();
+  await architecture.locator("[data-open-source]:not(:disabled)").click();
+  await page.locator("#ide-path").filter({ hasText: "frontend/e2e/search.spec.mjs" }).waitFor();
+  await page.locator("#ide-position").filter({ hasText: "Ln 18," }).waitFor();
+  assert.ok(await page.locator("#source-workspace").evaluate(node => node.open));
+  assert.equal(await page.locator("#clip").isVisible(), false);
+  await page.getByRole("button", { name: "Open Frontend workflow" }).click();
   const pane = page.getByRole("region", { name: "Code workspace" });
   const clip = page.locator("#clip");
   const code = page.locator("#ide-editor");
@@ -157,7 +176,7 @@ try {
   for (const [width, height, stackedWorkspace, stackedReferences] of [
     [1300, 860, false, false], [1010, 740, false, true], [460, 520, true, true], [1300, 860, false, false],
   ]) {
-    await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size), [width, height]);
+    await page.setViewportSize({ width, height });
     await page.waitForFunction((expected) => innerWidth === expected, width);
     await page.waitForFunction(() => {
       const host = document.querySelector("#ide-editor");
@@ -187,8 +206,8 @@ try {
       await page.getByRole("dialog", { name: "Open a reviewed file" }).getByRole("button", { name: "Close", exact: true }).click();
     }
   }
-  if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
-    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
+  if (process.env.REVIEWER_BROWSER_SCREENSHOT) {
+    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_BROWSER_SCREENSHOT });
   }
   await searchCall.focus();
   await page.keyboard.press("Escape");
@@ -255,9 +274,9 @@ try {
   await coverageGaps.getByRole("button", { name: "Open delete and reload test", exact: true }).click();
   await cursor.filter({ hasText: "Ln 224," }).waitFor();
   assert.equal(await clip.getAttribute("src"), "/clips/repeat-after-delete.webm");
-  if (process.env.REVIEWER_DESKTOP_SCREENSHOT) {
+  if (process.env.REVIEWER_BROWSER_SCREENSHOT) {
     await page.waitForFunction(() => document.querySelector("#clip").currentTime > 1);
-    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_DESKTOP_SCREENSHOT });
+    await page.locator("#workflow").screenshot({ path: process.env.REVIEWER_BROWSER_SCREENSHOT });
   }
 
   await page.getByRole("button", { name: "Open API workflow" }).click();
@@ -280,8 +299,8 @@ try {
   await cursor.filter({ hasText: "Ln 87," }).waitFor();
   assert.equal(await coverageGaps.isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log("Electron passed the edge case clips, API evidence, linked assertions, window resizing, Vim navigation, and inline comment targeting.");
+  console.log("Browser passed the edge case clips, API evidence, linked assertions, window resizing, Vim navigation, and inline comment targeting.");
 } finally {
-  await app?.close();
-  await rm(profile, { recursive: true, force: true });
+  await browser?.close();
+  await reviewer.close();
 }

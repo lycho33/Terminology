@@ -36,11 +36,10 @@ export function createWorkspace({ paths, read, comment, functions }) {
   const older = [];
   const newer = [];
   const host = byId("ide-editor");
-  const theme = matchMedia("(prefers-color-scheme: dark)");
   const editor = monaco.editor.create(host, {
     ariaLabel: "Reviewed source editor",
     automaticLayout: true,
-    theme: theme.matches ? "vs-dark" : "vs",
+    theme: "vs-dark",
     model: null,
     readOnly: true,
     glyphMargin: true,
@@ -50,7 +49,6 @@ export function createWorkspace({ paths, read, comment, functions }) {
     wordWrap: "on",
     fontSize: 13,
   });
-  theme.addEventListener("change", () => monaco.editor.setTheme(theme.matches ? "vs-dark" : "vs"));
   const decorations = editor.createDecorationsCollection();
   let active, vim, indexPromise, symbolAnchor;
   let revision = 0;

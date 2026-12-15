@@ -1,9 +1,14 @@
 import { mountArchitecture } from "./architecture.mjs";
 const byId = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const playback = ["desktop", "recordings"].includes(params.get("view"));
+const playback = params.get("view") !== "live";
 const selectedPR = params.get("pr");
-let desktopIDE;
+const modeParams = new URLSearchParams(location.search);
+if (playback) modeParams.set("view", "live");
+else modeParams.delete("view");
+byId("review-mode").href = "/" + (modeParams.size ? "?" + modeParams : "");
+byId("review-mode").textContent = playback ? "Live app review" : "Architecture and recordings";
+let codeWorkspace;
 const state = {
   review: null,
   frame: null,
@@ -189,7 +194,7 @@ function selectSourceFrame(frame, fn = frame.functions[0]) {
   byId("step-description").textContent = frame.detail;
   const controls = frame.functions.map((fn) => {
     const control = button(fn.name, "function-button", () => selectFunction(fn));
-    control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
+    control.setAttribute("aria-controls", codeWorkspace ? "ide-editor" : "code");
     return control;
   });
   byId("functions").replaceChildren(...controls);
@@ -240,7 +245,7 @@ function renderWorkflow(layer, moveFocus = false) {
         control.append(marker);
       }
     }
-    control.setAttribute("aria-controls", desktopIDE ? "ide-editor" : "code");
+    control.setAttribute("aria-controls", codeWorkspace ? "ide-editor" : "code");
     storyControls.push(control);
     item.append(control);
     return item;
@@ -348,9 +353,9 @@ function reviewedGitHubLine(path, line) {
 
 function evidenceControl(evidence) {
   const label = "Open " + evidence.label;
-  if (desktopIDE) return button(label, "", () => {
+  if (codeWorkspace) return button(label, "", () => {
     for (const control of byId("functions").children) control.setAttribute("aria-pressed", "false");
-    void desktopIDE.reveal(evidence);
+    void codeWorkspace.reveal(evidence);
   });
   const control = element("a", label);
   control.href = reviewedGitHubLine(evidence.path, evidence.line);
@@ -361,7 +366,6 @@ function evidenceControl(evidence) {
 
 if (playback) {
   document.body.dataset.playback = "";
-  if (navigator.userAgent.includes("Electron/")) document.body.dataset.desktopWindow = "";
   byId("clip-panel").hidden = false;
   byId("live-app-panel").hidden = true;
   byId("live-controls").hidden = true;
@@ -604,7 +608,7 @@ byId("full-file").addEventListener("click", () => {
 });
 
 async function openFile(fn) {
-  if (desktopIDE) return desktopIDE.reveal(fn);
+  if (codeWorkspace) return codeWorkspace.reveal(fn);
   const selection = ++state.sourceRequest;
   state.file = fn;
   if (playback) byId("source-file").value = fn.path;
@@ -893,21 +897,21 @@ try {
       stylesheet.href = "/ide/editor.css";
       document.head.append(stylesheet);
       const { createWorkspace } = await import("/ide/editor.js");
-      desktopIDE = createWorkspace({
+      codeWorkspace = createWorkspace({
         paths: state.review.workspaceFiles,
         read: (path) => request("/api/source?" + new URLSearchParams({ path })),
         comment: ({ path, line }) => openComment({ kind: "line", path, line, side: "RIGHT" }),
         functions: () => storyFrames.flatMap(({ functions }) => functions)
           .filter((fn, index, all) => all.findIndex((candidate) => sameFunction(candidate, fn)) === index),
       });
-      byId("desktop-ide").hidden = false;
+      byId("code-workspace").hidden = false;
       byId("legacy-code-panel").hidden = true;
       byId("code-title").textContent = "Code workspace";
     } catch (error) {
       status("Code workspace unavailable. " + error.message);
     }
   }
-  if (playback && !desktopIDE) {
+  if (playback && !codeWorkspace) {
     for (const path of new Set([...definitions.values()].map(({ path }) => path))) {
       const option = element("option", path);
       option.value = path;

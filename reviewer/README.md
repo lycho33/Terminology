@@ -2,7 +2,7 @@
 
 Use **Choose PR** to open a Terminology pull request. Pick an open PR from the
 list or enter its number. To link directly, add `?pr=NUMBER` to the browser URL,
-or append `&pr=NUMBER` to the desktop URL. The reviewer pins the source and
+or append `&pr=NUMBER` when the URL already has a query. The reviewer pins the source and
 comment targets to the selected revision.
 
 [Partial term search (PR #12)](https://github.com/lycho33/Terminology/pull/12) is
@@ -40,30 +40,23 @@ Use Node.js 24 or later and sign in to GitHub CLI with access to Terminology.
 From the repository root, run:
 
 ```sh
-node reviewer/server.mjs
+npm ci --prefix reviewer
+npm start --prefix reviewer
 ```
 
-Open the loopback URL printed by the command. The architecture view and source
-links need neither Electron nor Docker. For the recorded app clips and the
-full-file source viewer, append `?view=recordings`. To select another PR in this
-mode, append `&pr=NUMBER`.
+Open the loopback URL printed by the command. It opens the architecture view,
+recordings, and full code workspace in your browser. No app or database starts
+until you choose **Live app review** and **Start live app**. The browser reviewer
+uses Node.js to serve the page and build its local editor assets. Docker is only
+needed for the optional live app.
 
-The live app is optional. Its setup is described below.
-
-## Optional desktop reviewer
-
-From the repository root, sign in to GitHub CLI with access to Terminology and run:
-
-```sh
-npm ci --prefix reviewer/desktop
-npm start --prefix reviewer/desktop
-```
+## Code navigation and recordings
 
 Open **Source workspace and recordings**. In the PR #12 example, select **Frontend**, **API**, or **Neo4j** on the architecture board. The board
 marks the parts with changes in the PR. Select a step to play its clip on the
 left and see its related code on the right. Use **Replay step** to play it again.
 The clips come from the reviewed PR running in an isolated test worktree. Steps
-that run on the server share the relevant browser clip. The desktop reviewer
+that run on the server share the relevant browser clip. The browser
 plays the recordings without starting the app or its database.
 Resize the window to fit your screen. The video and editor stack when there is
 too little room for two columns. References move above the editor when the
@@ -95,10 +88,7 @@ language service. Python results list call sites that match the function name.
 Select the gutter **+** or **Comment on line** to draft a comment on a changed
 line. **Comment on behavior** starts a comment for the current step. Both use
 the same preview and send flow as the live reviewer. The app opens GitHub links
-in the system browser.
-
-The desktop window and link handling adapt [T3 Code's Electron DesktopWindow at a86e300](https://github.com/pingdotgg/t3code/blob/a86e3007ef3262f30769884490bdd93f9a260cec/apps/desktop/src/window/DesktopWindow.ts)
-under the [MIT license](desktop/LICENSE-T3-CODE).
+in a browser tab.
 
 ## Start the browser reviewer with a live app
 
@@ -107,12 +97,14 @@ The account also needs permission to post comments if you use **Send to GitHub**
 From the repository root, use Node.js 24 or later:
 
 ```sh
+npm ci --prefix reviewer
 npm ci --prefix frontend
 npm run test:e2e:setup --prefix frontend
 node reviewer/server.mjs
 ```
 
-Open the loopback URL from the last command. For trusted branches in this
+Open the loopback URL from the last command and select **Live app review**.
+For trusted branches in this
 repository, choose **Start live app** to run the reviewed commit in a separate
 worktree with seeded, temporary Neo4j data. Fork PRs open with source and any
 attached evidence. The reviewer fetches the PR head if the local clone needs it.
@@ -132,7 +124,7 @@ and animated timeline. The older screenshot format below can be used alone or
 with the architecture field.
 
 Create a local JSON file outside the reviewed source tree. Save PNG screenshots
-in the same folder. Start either reviewer with `REVIEWER_WALKTHROUGH` set to
+in the same folder. Start the reviewer with `REVIEWER_WALKTHROUGH` set to
 the JSON file's absolute path, then open the PR. The reviewer loads the
 walkthrough only when the PR number and full head SHA match. It keeps the
 changed-file view available when evidence refers to an earlier revision.
@@ -196,7 +188,7 @@ the reviewer. The reviewer keeps the worktree if you saved source edits there.
 node --test reviewer/reviewer.test.mjs reviewer/architecture.test.mjs
 node reviewer/architecture-smoke.mjs
 node reviewer/smoke.mjs
-node reviewer/desktop/smoke.mjs
+node reviewer/browser-smoke.mjs
 ```
 
 To regenerate the clips, prepare the live browser setup above and run
@@ -217,6 +209,10 @@ source. It checks all 94 individual step stops, all 17 complete flows, pause and
 resume, failure states, code links, reduced motion, and small screens. It needs
 Playwright from `frontend` or `REVIEWER_TOOLING`, but no GitHub or Docker session.
 Set `REVIEWER_BROWSER_CHANNEL=chrome` to use installed Chrome.
+
+The browser smoke test checks the Monaco code workspace, architecture-to-source
+navigation, references, Vim keys, recordings, and resizing. It uses local PR
+metadata and the reviewed git source. It does not start the app or database.
 
 The live smoke test reads the real PR metadata, runs the browser and isolated
 database, edits the frontend and API, and checks the resulting changes in the UI. It

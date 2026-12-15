@@ -53,7 +53,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
-  await page.goto(url);
+  await page.goto(url + "/?view=live");
   await page.locator("#source-workspace > summary").click();
 
   const boardNode = (layer) => page.getByRole("button", { name: "Open " + layer + " workflow" });
@@ -283,7 +283,7 @@ try {
   moved = false;
   await page.getByRole("button", { name: "Choose PR" }).click();
   await page.getByRole("link", { name: /^#42 / }).click();
-  await page.waitForURL(/\?pr=42$/);
+  await page.waitForURL(/pr=42/);
   await page.locator("#source-workspace > summary").click();
   await page.locator("#pr-link[href$='/pull/42']").waitFor();
   await boardNode("API").click();

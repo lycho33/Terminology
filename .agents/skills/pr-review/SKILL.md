@@ -10,7 +10,7 @@ and relevant tests at the reviewed revision. Apply the [Pstack Teach workflow](h
 explain how the behavior runs and find why the change was made in the review
 record. Mark inferred reasons and keep uncovered behaviors visible.
 
-1. Open the selected PR with [the reviewer instructions](../../../reviewer/README.md).
+1. Open the selected PR in the browser with [the reviewer instructions](../../../reviewer/README.md).
    Use the built-in PR #12 walkthrough as an example of the format.
 2. Name each changed behavior and the assertions that cover it. Call an
    assertion missing only after checking the tests at the reviewed commit.

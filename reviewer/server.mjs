@@ -344,7 +344,9 @@ export async function createReviewer({
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { buildEditor } = await import("./build-editor.mjs");
   const reviewer = await createReviewer({
+    editorAssets: await buildEditor(),
     tooling: process.env.REVIEWER_TOOLING ? resolve(process.env.REVIEWER_TOOLING) : root,
   });
   reviewer.server.listen(0, "127.0.0.1", () => {

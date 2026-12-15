@@ -14,7 +14,7 @@
       <h1>Terminology PR review</h1>
       <a id="pr-link" hidden target="_blank" rel="noopener"></a>
     </div>
-    <div class="actions"><button id="choose-pr" type="button">Choose PR</button>
+    <div class="actions"><a id="review-mode" href="/?view=live">Live app review</a><button id="choose-pr" type="button">Choose PR</button>
     <div id="live-controls" class="actions">
       <button class="primary" id="start" disabled>Start live app</button>
       <button id="stop" hidden>Stop live app</button>
@@ -116,7 +116,7 @@
             </div>
           </div>
           <div id="functions" class="function-list" role="group" aria-label="Related functions"></div>
-          <div id="desktop-ide" hidden>
+          <div id="code-workspace" hidden>
             <div class="ide-toolbar" aria-label="Code navigation">
               <button id="ide-files" type="button" title="Command or Ctrl+P">Open file</button>
               <button id="ide-symbols" type="button" title="Command or Ctrl+Shift+O">Symbols</button>
