@@ -84,6 +84,12 @@ npm run test:e2e:headed --prefix frontend -- \
   --grep "create required fields and read after reload"
 ```
 
+### Review a PR in the browser
+
+The [browser PR reviewer](reviewer/README.md) provides an architecture timeline,
+behavior selection, playback controls, recordings, and code navigation. Optional
+live mode adds the running app, editable source, and GitHub review comments.
+
 ### Running Unit Tests
 
 Frontend unit tests

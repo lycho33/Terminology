@@ -1,0 +1,19 @@
+{
+  "name": "terminology-pr-reviewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test reviewer.test.mjs architecture.test.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@lezer/python": "1.1.21",
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.55.1",
+    "monaco-vim": "0.4.4"
+  }
+}
