@@ -65,6 +65,28 @@ try {
     await page.locator("#source-workspace").getAttribute("open"),
     null,
   );
+  // Arrow keys navigate on the page and stop playback like Back and Next.
+  const firstStep = await counter.innerText();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await counter.innerText(), firstStep);
+  await page.keyboard.press("ArrowRight");
+  assert.match(await counter.innerText(), /^02/);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await counter.innerText(), firstStep);
+  await control("play").click();
+  await page.keyboard.press("Shift+ArrowRight");
+  assert.equal(await counter.innerText(), firstStep);
+  await page.keyboard.press("ArrowRight");
+  assert.match(await counter.innerText(), /^02/);
+  assert.ok(await control("pause").isDisabled());
+  await steps.last().click();
+  const lastStep = await counter.innerText();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await counter.innerText(), lastStep);
+  await picker.press("ArrowLeft");
+  assert.equal(await counter.innerText(), lastStep);
+  await steps.first().click();
+
   const review = await (await page.request.get(origin + "/api/review")).json();
   const source = await (
     await page.request.get(
@@ -99,6 +121,8 @@ try {
   assert.ok(await page.locator("#source-workspace").evaluate((e) => e.open));
   // History must restore architecture frames that are not in the recordings list.
   await page.getByRole("button", { name: "Focus code", exact: true }).click();
+  await page.locator("#code").press("ArrowRight");
+  assert.equal(await counter.innerText(), firstStep);
   await page.locator("#code").press("BracketRight");
   await page.locator("#code").press("m");
   await page

@@ -21,6 +21,8 @@ record. Mark inferred reasons and keep uncovered behaviors visible.
    client. Describe network and database failures with failed components,
    broken links, and recovery steps. Use **Play flow** for the full sequence,
    **Play step** for one step, and **Pause / Resume** to inspect a handoff.
+   Use **Left Arrow** for **Back** and **Right Arrow** for **Next** on the
+   architecture timeline. The dropdown and code editor keep their own keys.
    Do not describe the simulation as an executed test or live trace.
    To add recorded evidence, capture the app in an isolated run.
    Use the [walkthrough format](../../../reviewer/README.md#attach-a-walkthrough)

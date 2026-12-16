@@ -21,6 +21,9 @@ The API and database have separate shapes. Each step shows values, the handoff,
 and the relevant source. Network failures break the client/API link. Database
 outages mark the database offline; recovery restores its state.
 
+- Press **Left Arrow** for **Back** or **Right Arrow** for **Next**.
+  The shortcuts stop playback when you change steps. The behavior dropdown,
+  source workspace, and dialogs keep their own keyboard controls.
 - **Play flow** starts at step 1, advances through all steps once, and stops.
 - **Play step** animates only the selected step and stops there.
 - **Pause** stops the timer and freezes the animation in place. **Resume**

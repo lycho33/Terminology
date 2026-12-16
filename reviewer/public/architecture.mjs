@@ -516,8 +516,8 @@ export async function mountArchitecture(
     updateCode();
     $(".counter").textContent =
       `${String(index + 1).padStart(2, "0")} / ${String(list().length).padStart(2, "0")} · ${s.label}`;
-    $('[data-command="prev"]').disabled = index === 0;
-    $('[data-command="next"]').disabled = index === list().length - 1;
+    back.disabled = index === 0;
+    next.disabled = index === list().length - 1;
     $(".evidence").replaceChildren();
     const a = document.createElement("a");
     a.href = url(b.test.file, b.test.start);
@@ -541,14 +541,26 @@ export async function mountArchitecture(
     codeMode = "source";
     setStep(0, false);
   };
-  $('[data-command="prev"]').onclick = () => {
-    stop();
-    setStep(index - 1);
-  };
-  $('[data-command="next"]').onclick = () => {
-    stop();
-    setStep(index + 1);
-  };
+  const back = $('[data-command="prev"]');
+  const next = $('[data-command="next"]');
+  back.onclick = () => selectStep(index - 1);
+  next.onclick = () => selectStep(index + 1);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const { target } = event;
+    if (
+      event.defaultPrevented || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      (target !== document.body && !root.contains(target)) ||
+      target.isContentEditable || target.closest("input, textarea, select") ||
+      document.querySelector("dialog[open]")
+    ) return;
+
+    const button = event.key === "ArrowLeft" ? back : next;
+    if (button.disabled) return;
+    event.preventDefault();
+    button.click();
+  });
   $('[data-command="play"]').onclick = () => startPlayback("flow");
   $('[data-command="step"]').onclick = () => startPlayback("step");
   $('[data-command="pause"]').onclick = togglePause;
