@@ -45,7 +45,7 @@ export const TermSearchForm = () => {
     create.setStatus("inactive");
   };
 
-  const handleOpenCreate = () => {
+  const handleOpenCreateTermForm = () => {
     search.setSearchTerm("");
     setSearchValidation("");
     create.resetError();
@@ -73,7 +73,7 @@ export const TermSearchForm = () => {
           aria-label="Create term"
           className="term-search__create-button"
           type="button"
-          onClick={handleOpenCreate}
+          onClick={handleOpenCreateTermForm}
         >
           <MdAdd aria-hidden="true" />
         </button>
