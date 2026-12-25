@@ -3,6 +3,11 @@ from pydantic import AfterValidator, BaseModel
 from pydantic_core import PydanticCustomError
 
 
+def canonical_term_name(name: str) -> str:
+    """Use the same spelling for stored names and exact lookups."""
+    return name.capitalize()
+
+
 def check_not_empty(name: str) -> str:
     non_empty_name = name.strip()
     if not non_empty_name:
