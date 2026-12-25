@@ -1,4 +1,5 @@
 import { mountArchitecture } from "./architecture.mjs";
+import { mountDebt } from "./debt.mjs";
 const byId = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const playback = params.get("view") !== "live";
@@ -926,7 +927,7 @@ try {
     }
   }
   if (pilot.layers.length) await renderWorkflow(pilot.layers[0]);
-  await mountArchitecture(byId("architecture-view"), {
+  const feature = await mountArchitecture(byId("architecture-view"), {
     review: state.review,
     readSource: path => request("/api/source?" + new URLSearchParams({ path })),
     onOpenSource: async step => {
@@ -939,6 +940,34 @@ try {
       byId("workflow").scrollIntoView({ block: "start" });
     },
   });
+  const nav = byId("review-views");
+  const debt = byId("debt-view");
+  mountDebt(debt, state.review);
+  function selectView(showDebt) {
+    if (showDebt) {
+      feature?.pause();
+      clip.pause();
+    }
+    byId("architecture-view").hidden = showDebt;
+    debt.hidden = !showDebt;
+    for (const button of nav.querySelectorAll("button")) {
+      const view = byId(button.getAttribute("aria-controls"));
+      button.setAttribute("aria-pressed", String(!view.hidden));
+    }
+    const url = new URL(location.href);
+    for (const target of [url.searchParams, modeParams]) {
+      if (showDebt) target.set("review", "debt");
+      else target.delete("review");
+    }
+    history.replaceState(null, "", url);
+    byId("review-mode").href = "/" + (modeParams.size ? "?" + modeParams : "");
+  }
+  nav.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (button) selectView(button.getAttribute("aria-controls") === debt.id);
+  });
+  selectView(params.get("review") === "debt");
+  nav.hidden = false;
 } catch (error) {
   status(error.message);
 }

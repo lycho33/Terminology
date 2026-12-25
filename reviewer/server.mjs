@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createGitHub, diffLines } from "./github.mjs";
 import { architectureForReview } from "./architecture.mjs";
+import { debtForReview } from "./debt.mjs";
+import { renameManifest } from "./examples/rename.mjs";
 import { startLive } from "./live.mjs";
 import { pilot } from "./pilot.mjs";
 import { canReadSource, loadWalkthrough, makeWalkthrough } from "./walkthrough.mjs";
@@ -18,7 +20,8 @@ const assets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
-  ...["architecture.mjs", "architecture-icons.mjs"].map(file => ["/" + file, [file, "text/javascript; charset=utf-8"]]),
+  ...["architecture.mjs", "architecture-icons.mjs", "debt.mjs"].map(file => ["/" + file, [file, "text/javascript; charset=utf-8"]]),
+  ["/debt.css", ["debt.css", "text/css; charset=utf-8"]],
   ["/architecture.css", ["architecture.css", "text/css; charset=utf-8"]],
   ["/architecture.html", ["architecture.html", "text/html; charset=utf-8"]],
   ...["type", "submit", "match", "open"].map((id) => [`/frames/${id}.png`, [`frames/${id}.png`, "image/png"]]),
@@ -113,7 +116,7 @@ export async function createReviewer({
   editorAssets,
   manifestPath = process.env.REVIEWER_WALKTHROUGH,
 } = {}) {
-  const manifest = await loadWalkthrough(manifestPath);
+  const customManifest = await loadWalkthrough(manifestPath);
   const git = (args) => exec("git", ["-C", repository, ...args], { timeout: 60_000, maxBuffer: 1_000_000 });
   const reviews = new Map();
   let closing = false;
@@ -124,6 +127,8 @@ export async function createReviewer({
     if (latest.head !== pr.head || latest.base !== pr.base) {
       throw problem(409, "The pull request moved while it opened. Reopen the review.");
     }
+    const manifest = customManifest?.data.number === number ? customManifest :
+      number === renameManifest.data.number ? renameManifest : null;
     const hasPilot = number === pilot.number && pr.head === pilot.head && manifest?.data.number !== number;
     const diff = new Map(files.map((file) => [file.filename, diffLines(file.patch)]));
     try { await git(["cat-file", "-e", pr.head + "^{commit}"]); } catch {
@@ -161,6 +166,7 @@ export async function createReviewer({
       : [...reviewedSources].filter((path) => path.startsWith("frontend/src/") || path.startsWith("api/")));
     return {
       pr, viewer, diff, reviewedSources, readSource, walkthrough, recordings, editable, hasPilot, ...architectureResult,
+      debt: await debtForReview(number, pr, git),
       unlisted: files.filter(({ filename }) => !reviewedSources.has(filename)).map(({ filename }) => filename),
       canLaunch: !playbackOnly && (hasPilot || pr.sameRepository === true),
       token: randomUUID(), saving: new Set(),
@@ -241,7 +247,7 @@ export async function createReviewer({
       }
       if (request.method === "GET" && path === "/api/review") {
         json(response, { architecture: review.architecture, architectureStatus: review.architectureStatus, pilot: review.walkthrough, hasPilot: review.hasPilot, canLaunch: review.canLaunch,
-          pr, viewer, token, changedFiles: [...diff.keys()], unlisted: review.unlisted,
+          pr, viewer, token, debt: review.debt, changedFiles: [...diff.keys()], unlisted: review.unlisted,
           live: review.live, workspaceFiles: editorAssets ? [...reviewedSources].sort() : undefined });
         return;
       }

@@ -1,0 +1,106 @@
+import { revision } from "./term-debt.mjs";
+
+// The test calls FastAPI directly. No React event or Neo4j execution is asserted.
+const values = {
+  form: "Bypassed",
+  context: "Bypassed",
+  query: "Bypassed",
+  action: "Bypassed",
+  api: "OLD/NAME",
+  driver: "Mock ready",
+  db: "No connection",
+};
+const test = { file: "tests/test_api.py", start: 131, end: 151 };
+const behavior = {
+  id: "rename",
+  group: "Main behavior",
+  name: "Rename a term and preserve its diagram",
+  kind: "API test with a mock driver",
+  assertion:
+    "The test checks HTTP 200, the returned row and all four query parameters. It does not execute the database query.",
+  test,
+  components: {
+    form: { label: "Term form", code: "Term.tsx" },
+    query: { label: "Query hook", code: "hooks.tsx" },
+    action: { label: "HTTP action", code: "actions.tsx" },
+    api: { label: "Rename endpoint", code: "PATCH /terms/{name}" },
+    driver: { label: "Mock driver", code: "execute_query" },
+    db: { label: "Neo4j", code: "Not used" },
+  },
+  records: "No live records",
+  flow: [
+    {
+      label: "PATCH request",
+      node: "api",
+      where: "API test",
+      title: "Send a rename request",
+      text: "The test client calls FastAPI directly. It supplies a name with extra spaces and a diagram with surrounding spaces.",
+      before: "OLD%2FNAME",
+      after: "OLD/NAME",
+      change: "The URL contains an encoded slash.",
+      file: test.file,
+      start: 131,
+      end: 138,
+      values,
+      edges: [],
+    },
+    {
+      label: "Trim the name",
+      node: "api",
+      where: "Request validation",
+      title: "Remove spaces around the name",
+      text: "The request model applies check_not_empty to the name. The diagram does not use this validator.",
+      before: '"  NEW Term  "',
+      after: '"NEW Term"',
+      change: "Keep the original diagram text.",
+      file: "api/models.py",
+      start: 11,
+      end: 30,
+      values: { ...values, api: "NEW Term" },
+      edges: [],
+    },
+    {
+      label: "Name rule",
+      node: "api",
+      where: "FastAPI",
+      title: "Apply the same rule to both names",
+      text: "The endpoint calls canonical_term_name for the lookup and for the new name before it calls the store.",
+      before: "OLD/NAME → NEW Term",
+      after: "Old/name → New term",
+      change: "Capitalize each name.",
+      file: "api/main.py",
+      start: 98,
+      end: 109,
+      values: { ...values, api: "Old/name → New term" },
+      edges: [],
+    },
+    {
+      label: "Test double",
+      node: "driver",
+      where: "Mock database driver",
+      title: "Check what reached the driver",
+      text: "The test checks both names, a missing definition and the unchanged diagram. The driver returns a prepared row. No data is written.",
+      before: "Mock driver receives four parameters",
+      after: "HTTP 200 · New term",
+      change: "Check the returned row and the call arguments.",
+      file: "api/database.py",
+      start: 12,
+      end: 16,
+      values: {
+        ...values,
+        api: "200 · New term",
+        driver: "Old/name → New term",
+      },
+      edges: [["api", "driver"]],
+    },
+  ],
+};
+
+export const renameManifest = {
+  data: {
+    number: revision.number,
+    head: revision.head,
+    behavior: behavior.name,
+    architecture: { version: 1, behaviors: [behavior] },
+  },
+};

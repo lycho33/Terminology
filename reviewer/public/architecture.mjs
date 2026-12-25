@@ -546,6 +546,7 @@ export async function mountArchitecture(
   back.onclick = () => selectStep(index - 1);
   next.onclick = () => selectStep(index + 1);
   document.addEventListener("keydown", (event) => {
+    if (container.hidden) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     const { target } = event;
     if (
@@ -591,6 +592,7 @@ export async function mountArchitecture(
   );
   let stageSize = "";
   new ResizeObserver(() => {
+    if (container.hidden) return;
     const r = $(".stage").getBoundingClientRect();
     const size = r.width + ":" + r.height;
     if (size === stageSize) return;
@@ -609,4 +611,5 @@ export async function mountArchitecture(
   };
   window.addEventListener("pagehide", () => stop(), { once: true });
   render(false);
+  return { pause() { if (playing) togglePause(); } };
 }

@@ -5,15 +5,41 @@ list or enter its number. To link directly, add `?pr=NUMBER` to the browser URL,
 or append `&pr=NUMBER` when the URL already has a query. The reviewer pins the source and
 comment targets to the selected revision.
 
-[Partial term search (PR #12)](https://github.com/lycho33/Terminology/pull/12) is
-the built-in example. Its architecture view has 17 behaviors linked to the tests
+Switch between **Feature review** and **Technical debt** above the diagram.
+Each view keeps its selection while the page is open. Switching to debt pauses
+feature playback. Choosing another PR opens a fresh review in the same view.
+The source workspace is available in both views.
+
+## Compare responsibilities in PR #19
+
+Open `/?pr=19&review=debt` on the reviewer server. Select **API · Term endpoints**
+and **Name rule**. The diagram shows which functions format names before and
+after the change. Below it, select a cleanup to see its purpose, all applicable
+skills, and a single comparison with links to both commits. Expand **Test
+evidence** to read the assertions. The reviewer does not run these tests.
+In **Feature review**, select **Test double** to see the parameters that the
+rename test checks. This test bypasses the browser and uses a mock driver.
+
+The [PR #19 sample](examples/term-debt.mjs) covers selected changes. It has six
+resolved findings with nine skill tags, no verified new debt and one remaining
+issue. See **Review coverage by playbook skill** for the scope. This is a manual
+review. A missing review gives no information about the amount of debt.
+
+The server checks the base, head and common ancestor before reading excerpts
+from Git. The local worktree cannot change these excerpts. If history is missing,
+fetch the PR history into the local clone and restart the reviewer. If either
+revision changes, verify the findings and source ranges again before updating
+the sample. A custom walkthrough for this PR replaces only the feature example.
+
+## Use the architecture view
+
+[Partial term search (PR #12)](https://github.com/lycho33/Terminology/pull/12)
+has 17 behaviors linked to the tests
 at that PR's head. The dropdown separates **Main behavior** from **Edge cases**.
 A new PR can attach its own behavior walkthrough. Without one, the reviewer
 shows a missing-evidence message and keeps changed files available in the
 **Source workspace and recordings** section. It does not reuse another PR's
 behavior list. Use **Open GitHub diff** for files the source viewer cannot open.
-
-## Use the architecture view
 
 Select a behavior, then use the timeline or a component to select a step.
 The browser contains the form, context provider, query hook, and HTTP action.
@@ -188,8 +214,9 @@ the reviewer. The reviewer keeps the worktree if you saved source edits there.
 ## Check the reviewer
 
 ```sh
-node --test reviewer/reviewer.test.mjs reviewer/architecture.test.mjs
+npm --prefix reviewer test
 node reviewer/architecture-smoke.mjs
+node reviewer/debt-smoke.mjs
 node reviewer/smoke.mjs
 node reviewer/browser-smoke.mjs
 ```
@@ -206,6 +233,10 @@ The recorder starts a fresh test instance at the pinned PR revision. Set
 `REVIEWER_TOOLING` to an existing checkout with the matching E2E dependencies
 if you use it for the live setup. The **Submit search** clip holds the actual
 search request briefly so the loading state is visible.
+
+The unit tests and debt smoke test need both PR #19 commits and the PR #12
+head in your local Git history. The debt smoke test checks switching views and
+PRs, saved selections, playback, source evidence and three screen widths.
 
 The architecture smoke test uses local PR metadata fixtures and real git-backed
 source. It checks all 94 individual step stops, all 17 complete flows, pause and
