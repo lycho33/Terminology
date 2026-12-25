@@ -14,6 +14,7 @@ from .errors import (
     ErrorResponse,
     api_problem_handler,
     database_error_handler,
+    term_name_conflict,
     validation_error_handler,
 )
 from .nodes import TermNode
@@ -109,9 +110,7 @@ def create_term(payload: Term, driver: Driver = Depends(get_driver)):
             term.model_dump(),
         )
     except ConstraintError as exc:
-        raise ApiProblem(
-            409, "TERM_ALREADY_EXISTS", "A term with this name already exists.", "name"
-        ) from exc
+        raise term_name_conflict() from exc
     if not rows:
         raise ApiProblem(
             500, "DATABASE_ERROR", "The database did not return the created term."
@@ -143,9 +142,7 @@ def update_term(
             },
         )
     except ConstraintError as exc:
-        raise ApiProblem(
-            409, "TERM_ALREADY_EXISTS", "A term with this name already exists.", "name"
-        ) from exc
+        raise term_name_conflict() from exc
     if not rows:
         raise ApiProblem(404, "TERM_NOT_FOUND", "Term not found.")
     return {"term": scalar_result(rows)}
@@ -167,35 +164,34 @@ def delete_term(term_id: str, driver: Driver = Depends(get_driver)):
     return {"result": scalar_result(rows)}
 
 
+def _model_response_json(response: httpx.Response):
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=exc.response.status_code,
+            detail=f"Model API error: {exc.response.text}",
+        ) from exc
+    return response.json()
+
+
 @app.get("/model/health", status_code=status.HTTP_200_OK)
 async def model_health():
-	model_url = "http://llama-cpp:9000/health"
-	async with httpx.AsyncClient() as client:
-			try:
-				response = await client.get(model_url)
-				
-				# Raise an exception for 4xx or 5xx status codes
-				response.raise_for_status() 
-				
-				return response.json()
-				
-			except httpx.HTTPStatusError as exc:
-				raise HTTPException(
-					status_code=exc.response.status_code, 
-					detail=f"Model API error: {exc.response.text}"
-				)
-			except httpx.RequestError:
-				raise HTTPException(
-					status_code=503, 
-					detail="Model API is unavailable"
-				)
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.get("http://llama-cpp:9000/health")
+        except httpx.RequestError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Model API is unavailable",
+            ) from exc
+        return _model_response_json(response)
+
 
 @app.post("/model/chat", status_code=status.HTTP_201_CREATED)
 async def model_chat(payload: ModelChatRequest):
-    model_url = "http://host.docker.internal:9001/v1/chat/completions" # making a request to llama.cpp that's running on my computer, not a container
-    # model_url = "http://llama-cpp:9000/v1/chat/completions"
-    # model_url = "http://model-runner.docker.internal/engines/llama.cpp/v1/chat/completions"
-
+    # Chat uses the llama.cpp server on the Docker host.
+    model_url = "http://host.docker.internal:9001/v1/chat/completions"
     timeout = httpx.Timeout(30.0, connect=10.0, read=900.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
         try:
@@ -208,13 +204,6 @@ async def model_chat(payload: ModelChatRequest):
                     "stream": False,
                 },
             )
-            response.raise_for_status()
-            return response.json()
-        except httpx.HTTPStatusError as exc:
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail=f"Model API error: {exc.response.text}",
-            ) from exc
         except httpx.TimeoutException as exc:
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
@@ -225,3 +214,4 @@ async def model_chat(payload: ModelChatRequest):
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Model API is unavailable",
             ) from exc
+        return _model_response_json(response)
