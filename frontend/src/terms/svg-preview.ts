@@ -70,8 +70,7 @@ export function readDiagramDraft(source: string): DiagramDraft {
   };
 }
 
-export function canSaveDiagram(draft: DiagramDraft, event?: Event): boolean {
-  const acceptedOriginal = event instanceof SubmitEvent &&
+export function isOriginalSvgSubmit(event: Event): boolean {
+  return event instanceof SubmitEvent &&
     event.submitter?.getAttribute("value") === saveOriginalSvg;
-  return !draft.error && (!draft.preview?.omittedElements.length || acceptedOriginal);
 }

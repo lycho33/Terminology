@@ -128,6 +128,28 @@ class ApiTests(unittest.TestCase):
             },
         )
 
+    def test_rename_normalizes_both_names_and_preserves_diagram_source(self):
+        diagram = "  <svg/>  "
+        self.driver.execute_query.return_value = result(
+            dict(name="New term", definition=None, diagram=diagram)
+        )
+        response = self.client.patch(
+            "/terms/OLD%2FNAME", json={"name": "  NEW Term  ", "diagram": diagram}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["term"]["records_raw"], [["New term", None, diagram]]
+        )
+        self.assertEqual(
+            self.driver.execute_query.call_args.kwargs["parameters_"],
+            {
+                "current_name": "Old/name",
+                "updated_name": "New term",
+                "updated_definition": None,
+                "updated_diagram": diagram,
+            },
+        )
+
     def test_duplicate_create_and_rename_are_field_conflicts(self):
         self.driver.execute_query.side_effect = ConstraintError(
             "internal query details"

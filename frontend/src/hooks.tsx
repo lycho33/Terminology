@@ -12,7 +12,7 @@ import {
   updateTerm,
 } from "./actions";
 import { TermContext, type TermContextValue } from "./context";
-import type { Term } from "./terms/types";
+import type { CreateTermInput, Term, UpdateTermInput } from "./terms/types";
 import { useContext } from "react";
 
 export const termQueryKey = (termName: string) => ["term", termName] as const;
@@ -40,14 +40,6 @@ export const useSearchTerm = (
   });
 };
 
-export type UpdateTermInput = {
-  term: string;
-  newTerm?: string;
-  definition?: string;
-  diagram?: string;
-  signal?: AbortSignal;
-};
-
 export const useUpdateTerm = () => {
   const queryClient = useQueryClient();
 
@@ -60,11 +52,6 @@ export const useUpdateTerm = () => {
   });
 };
 
-export type CreateTermInput = {
-  name: string;
-  definition?: string;
-  diagram?: string;
-};
 export const useCreateTerm = () => {
   const queryClient = useQueryClient();
 
