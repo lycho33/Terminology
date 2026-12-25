@@ -10,11 +10,6 @@ export type UpdateFormProps = {
   onSaveConfirmed: (termId: string) => void;
 };
 
-export type CreateFormProps = {
-  createTerm: (newTerm: string) => void;
-  setTerm: (term: string) => void;
-};
-
 export type DeleteModalProps = {
   deleteErrorMessage: string | null;
   termName: string;

@@ -34,7 +34,6 @@ export type TermContextValue = {
       retry: () => void;
       isFetching: boolean;
       isError: boolean;
-      isLoading: boolean;
       isSuccess: boolean;
       errorMessage: string | null;
       errorStatus: number | null;

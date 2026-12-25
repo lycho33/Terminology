@@ -1,20 +1,21 @@
 # Terminology
 
-Build a personal knowledge graph with AI generated diagrams that help you visualize what you're learning.
+Build a personal knowledge graph with AI-generated diagrams that help you
+visualize what you are learning.
 
-### Demo So Far
+## Demo So Far
 
 - [Watch the demo video](https://github.com/lycho33/Terminology/raw/main/assets/terminology-demo.mp4)
 
-### Tech Stack
+## Tech Stack
 
 - Neo4j
-- FastApi
+- FastAPI
 - Official Neo4j Python driver
 - Vite / React
 - Llama.cpp
 
-### Get the llama.cpp source
+## Get the llama.cpp source
 
 This repository includes llama.cpp as a Git submodule. It records a specific
 commit so team members use the same source version:
@@ -41,13 +42,13 @@ rebuild the server.
 Build files and model weights are not included. Each collaborator must build the
 server and download a GGUF model separately.
 
-#### Seeing what commit is currently used for llama.cpp
+### Seeing what commit is currently used for llama.cpp
 
-```
+```sh
 git ls-tree HEAD llama.cpp
 ```
 
-### Build and run llama.cpp on macOS with Metal
+## Build and run llama.cpp on macOS with Metal
 
 Install CMake and the Xcode Command Line Tools first. Run the commands below from
 the project root. For other platforms, use the [llama.cpp build instructions](llama.cpp/docs/build.md).
@@ -68,9 +69,9 @@ cmake --build llama.cpp/build --target llama-server -j 8
 
 [Architecture Diagram](ARCHITECTURE.md)
 
-### Running E2E Tests
+## Running E2E Tests
 
-```
+```sh
 npm ci --prefix frontend
 npm run test:e2e:setup --prefix frontend
 npm run test:e2e --prefix frontend
@@ -78,44 +79,45 @@ npm run test:e2e --prefix frontend
 
 Running a test in the browser
 
-```
+```sh
 npm run test:e2e:headed --prefix frontend -- \
   --project=chromium \
   --grep "create required fields and read after reload"
 ```
 
-### Running Unit Tests
+## Running Unit Tests
 
 Frontend unit tests
 
-```
+```sh
 npm test --prefix frontend
 ```
 
-API unit tests
+API tests use the Python environment from the E2E setup. Leave
+`NEO4J_TEST_URI` unset to skip the database integration test. Set it only for
+a [disposable Neo4j instance](docs/stage-one-review.md).
 
-```
-frontend/.e2e/venv/bin/python -m unittest discover \
-  -s tests -p 'test_api.py' -v
+```sh
+frontend/.e2e/venv/bin/python -m unittest discover -s tests -v
 ```
 
-### Access DB
+## Access DB
 
 [Locally](http://localhost:7474/browser/)
 
-### Running the containers
+## Running the containers
 
 `docker compose up --build`
 
-### Running an endpoint
+## Running an endpoint
 
-http://0.0.0.0:8000
+[Open the API root](http://localhost:8000/)
 
-### API Docs (Swagger)
+## API Docs (Swagger)
 
-http://0.0.0.0:8000/docs
+[Open Swagger UI](http://localhost:8000/docs)
 
-### End-to-end tests
+## End-to-end tests
 
 See [the E2E test guide](docs/e2e-testing.md) for setup, local commands, CI,
 and the diagram of the real application and temporary test database.

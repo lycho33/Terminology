@@ -6,8 +6,6 @@ type MutationResponse = {
   term: unknown;
 };
 
-export { isApiError } from "./api-errors";
-
 export const searchTerms = async (
   partialTermName: string,
 ): Promise<Array<Term>> => {
