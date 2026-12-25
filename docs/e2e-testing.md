@@ -111,8 +111,8 @@ container name in `last-run.json` to inspect and remove only that test instance.
   Python version.
 - **Database readiness failure:** Read `neo4j.log`. Docker needs sufficient memory
   for the temporary database.
-- **Failed test:** Open the report and inspect the trace. Do not hide a failure by
-  skipping the assertion.
+- **Failed test:** Open the report and inspect the trace. Do not hide a failure
+  by skipping the assertion.
 
 ## CI
 
@@ -134,7 +134,7 @@ and other evidence. Both names distinguish separate run attempts.
 1. Open the workflow run in GitHub Actions.
 2. Under **Artifacts**, download `playwright-report-<run-id>-<attempt>`.
 3. Extract the complete ZIP file. Keep its folders together.
-4. From the repository's `frontend` folder, open the extracted report:
+4. From the repository root, open the extracted report:
 
 ```sh
 cd frontend
