@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="854" viewBox="0 0 1160 854" role="img" aria-labelledby="title desc">
+<title id="title">Terminology on your Mac and in Docker Compose</title>
+<desc id="desc">Only the frontend source directory is mounted in web-app. Vite uses node_modules from the image. The browser loads React from Vite at localhost:3030 and searches FastAPI at localhost:8000. FastAPI queries neo4j:7687. Dashed arrows connect six host directories to their bind mounts in the three containers.</desc>
+<style>
+text{font:19px -apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#edf4ff}
+.h{font-size:26px;font-weight:650}
+.code{font:18px Menlo,Consolas,monospace}
+.dim{fill:#b8cbe1}
+.mint{fill:#71e6d1}
+.gold{fill:#ffda89}
+.req,.mount{fill:none;stroke-width:2.7;stroke:#ffda89;marker-end:url(#request)}
+.mount{stroke:#71e6d1;stroke-dasharray:8 6;marker-end:url(#bind)}
+</style>
+<defs>
+  <marker id="request" markerWidth="12" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 7 0 14Z" fill="#ffda89"/></marker>
+  <marker id="bind" markerWidth="12" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L10 7 1 13" fill="none" stroke="#71e6d1" stroke-width="2.5"/></marker>
+</defs>
+<rect width="1160" height="854" rx="16" fill="#0e1828"/>
+<rect x="20" y="20" width="354" height="814" rx="16" fill="#19263b" stroke="#405470"/>
+<rect x="746" y="20" width="394" height="814" rx="16" fill="#14263b" stroke="#456488"/>
+<text x="44" y="65" class="h">Your Mac</text>
+<text x="770" y="65" class="h">Docker Compose</text>
+<path class="req" d="M401 56h45"/><text x="458" y="62" class="gold">Request</text>
+<path class="mount" d="M558 56h45"/><text x="615" y="62" class="mint">Bind mount</text>
+<!-- Vite -->
+<rect x="768" y="94" width="350" height="279" rx="12" fill="#173642" stroke="#50b6b3"/>
+<text x="790" y="130" class="h">web-app · Vite</text>
+<text x="44" y="119" class="h">Frontend dependencies</text>
+<text x="44" y="155" class="code">package.json</text>
+<text x="44" y="184" class="code">package-lock.json</text>
+<path d="M374 169H768" stroke="#b8cbe1" stroke-width="2"/>
+<circle cx="374" cy="169" r="4" fill="#b8cbe1"/>
+<circle cx="768" cy="169" r="4" fill="#b8cbe1"/>
+<text x="571" y="127" text-anchor="middle">When either file changes,</text>
+<text x="571" y="153" text-anchor="middle">Docker runs npm ci during build.</text>
+<text x="790" y="176" class="code">/app/node_modules</text>
+<text x="790" y="207" class="dim">From the image · no volume</text>
+<path d="M790 229H1095" stroke="#527682"/>
+<text x="44" y="230" class="mint">Only the source is mounted</text>
+<g transform="translate(0 104)">
+<rect x="42" y="137" width="310" height="50" rx="8" fill="#101d31"/>
+<text x="60" y="169" class="code mint">./frontend/src</text>
+<path class="mount" d="M353 162H768"/>
+<text x="790" y="169" class="code mint">/app/src</text>
+<text x="790" y="209">Polls source files every 100 ms.</text>
+<text x="790" y="239">Sends updates to the browser.</text>
+<!-- Browser -->
+<rect x="42" y="211" width="310" height="146" rx="12" fill="#342e29" stroke="#ffda89"/>
+<text x="64" y="254" class="h gold">Browser</text>
+<text x="64" y="291">Runs React</text>
+<text x="64" y="326" class="code">GET /terms/?q=graph</text>
+<path class="req" d="M352 244H768"/>
+<path class="req" d="M352 333H768"/>
+<g text-anchor="middle">
+  <text x="560" y="205">Load the app</text>
+  <text x="560" y="232" class="code gold">http://localhost:3030</text>
+  <text x="560" y="294">Search for “graph”</text>
+  <text x="560" y="321" class="code gold">http://localhost:8000</text>
+</g>
+<!-- API -->
+<rect x="768" y="301" width="350" height="157" rx="12" fill="#193550" stroke="#76acf1"/>
+<text x="790" y="342" class="h">api · FastAPI</text>
+<rect x="42" y="366" width="310" height="50" rx="8" fill="#101d31"/>
+<text x="60" y="398" class="code mint">./api</text>
+<path class="mount" d="M353 391H768"/>
+<text x="790" y="398" class="code mint">/api</text>
+<text x="790" y="434">Python edits restart the server.</text>
+<path class="req" d="M803 458V539"/>
+<text x="828" y="491">Query the graph via Bolt</text>
+<text x="828" y="517" class="code gold">neo4j:7687</text>
+<!-- Neo4j -->
+<rect x="768" y="539" width="350" height="176" rx="12" fill="#2c2947" stroke="#b39af4"/>
+<text x="790" y="573" class="h">neo4j · Neo4j</text>
+<text x="44" y="505" class="h">Database files</text>
+<text x="44" y="537" class="dim">These files stay on your Mac</text>
+<text x="44" y="563" class="dim">when Docker replaces Neo4j.</text>
+<rect x="42" y="580" width="310" height="135" rx="8" fill="#101d31"/>
+<g class="mint">
+  <path class="mount" d="M353 600H768"/>
+  <path class="mount" d="M353 632H768"/>
+  <path class="mount" d="M353 664H768"/>
+  <path class="mount" d="M353 696H768"/>
+</g>
+<text x="60" y="606" class="code mint">$HOME/neo4j/data</text>
+<text x="60" y="638" class="code mint">$HOME/neo4j/logs</text>
+<text x="60" y="670" class="code mint">$HOME/neo4j/config</text>
+<text x="60" y="702" class="code mint">$HOME/neo4j/plugins</text>
+<text x="790" y="606" class="code mint">/data</text>
+<text x="790" y="638" class="code mint">/logs</text>
+<text x="790" y="670" class="code mint">/config</text>
+<text x="790" y="702" class="code mint">/plugins</text>
+</g>
+</svg>
