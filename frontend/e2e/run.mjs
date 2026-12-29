@@ -103,9 +103,13 @@ async function stop(child) {
     clearTimeout(timer);
   }
 }
+
+// The OS selects an available port first. Then we check this set to exclude
+// development ports (even when free) and ports already chosen for this run.
+const reservedPorts = new Set([3030, 8000, 7687]);
+
 // Keep all URLs on the same IPv4 interface. localhost can resolve to an
 // existing IPv6 listener even when an IPv4 bind succeeds.
-const reservedPorts = new Set([3030, 8000, 7687]);
 async function allocatePort() {
   let port;
   do {
