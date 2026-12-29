@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 
-export const API = "http://localhost:8000";
+export const API = process.env.E2E_API_ORIGIN;
 export const termUrl = (name) => `${API}/terms/${encodeURIComponent(name)}`;
 export const newName = (label) => `E2e ${label} ${randomUUID()}`;
 export const normalized = (name) => name.trim().charAt(0).toUpperCase() + name.trim().slice(1).toLowerCase();

@@ -4,6 +4,8 @@ import path from "node:path";
 // Prevent a direct test command from accidentally targeting a user's running app.
 if (
   !process.env.E2E_RUN_ID ||
+  !process.env.E2E_API_ORIGIN ||
+  !process.env.E2E_WEB_ORIGIN ||
   !process.env.E2E_CONTROL_URL ||
   !process.env.E2E_ARTIFACT_DIR
 ) {
@@ -28,7 +30,7 @@ export default defineConfig({
     ["json", { outputFile: path.join(artifacts, "results.json") }],
   ],
   use: {
-    baseURL: "http://127.0.0.1:3030",
+    baseURL: process.env.E2E_WEB_ORIGIN,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     video: "retain-on-failure",

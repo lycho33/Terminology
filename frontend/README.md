@@ -32,6 +32,6 @@ npm run build --prefix frontend
 The [lint configuration](eslint.config.js) covers the application and test
 runner. The build checks TypeScript before Vite creates the production files.
 
-For browser tests, stop local servers on ports 3030 and 8000. Follow the
+For browser tests, leave local servers running on ports 3030 and 8000. Follow the
 [E2E guide](../docs/e2e-testing.md). The test runner starts its own application
 and database.

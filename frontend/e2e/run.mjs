@@ -38,7 +38,7 @@ const apiCwd = mkdtempSync(path.join(os.tmpdir(), "terminology-e2e-"));
 let api, web, playwright, controller;
 let createdContainer = false;
 let stopping = false;
-let dbPort;
+let apiPort;
 const logs = [];
 const env = { ...process.env };
 // Settings must never inherit the user's database credentials or Python paths.
@@ -103,37 +103,26 @@ async function stop(child) {
     clearTimeout(timer);
   }
 }
-async function allocateDatabasePort() {
-  const probe = createNetServer();
-  await new Promise((resolve, reject) => {
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", resolve);
-  });
-  const port = probe.address().port;
-  await new Promise((resolve) => probe.close(resolve));
+
+// The OS selects an available port first. Then we check this set to exclude
+// development ports (even when free) and ports already chosen for this run.
+const reservedPorts = new Set([3030, 8000, 7687]);
+
+// Keep all URLs on the same IPv4 interface. localhost can resolve to an
+// existing IPv6 listener even when an IPv4 bind succeeds.
+async function allocatePort() {
+  let port;
+  do {
+    const probe = createNetServer();
+    probe.listen(0, "127.0.0.1");
+    await once(probe, "listening");
+    port = probe.address().port;
+    await new Promise((resolve) => probe.close(resolve));
+  } while (reservedPorts.has(port));
+  reservedPorts.add(port);
   return port;
 }
-async function assertPortFree(host, port) {
-  const probe = createNetServer();
-  try {
-    await new Promise((resolve, reject) => {
-      probe.once("error", reject);
-      probe.listen(port, host, resolve);
-    });
-  } catch (error) {
-    if (
-      host === "::1" &&
-      ["EAFNOSUPPORT", "EADDRNOTAVAIL"].includes(error.code)
-    )
-      return;
-    throw new Error(
-      `Port ${port} on ${host} is occupied or unavailable. Stop your own app before testing. No existing service was stopped.`,
-      { cause: error },
-    );
-  } finally {
-    if (probe.listening) await new Promise((resolve) => probe.close(resolve));
-  }
-}
+
 async function waitUntil(check, description, timeout = 120_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -176,7 +165,7 @@ async function startApi() {
       "--host",
       "127.0.0.1",
       "--port",
-      "8000",
+      String(apiPort),
     ],
     { cwd: apiCwd },
   );
@@ -186,12 +175,12 @@ async function startApi() {
     if (
       !stripVTControlCharacters(
         readFileSync(logPath, "utf8").slice(offset),
-      ).includes("Uvicorn running on http://127.0.0.1:8000")
+      ).includes(`Uvicorn running on ${env.E2E_API_ORIGIN}`)
     )
       return false;
     try {
       return (
-        await fetch("http://127.0.0.1:8000/", {
+        await fetch(env.E2E_API_ORIGIN, {
           signal: AbortSignal.timeout(1500),
         })
       ).ok;
@@ -259,10 +248,12 @@ for (const signal of ["SIGINT", "SIGTERM"])
 let status = 1;
 try {
   if (!existsSync(python)) throw new Error("Run npm run test:e2e:setup first.");
-  for (const port of [3030, 8000]) {
-    await assertPortFree("127.0.0.1", port);
-    await assertPortFree("::1", port);
-  }
+  const webPort = await allocatePort();
+  apiPort = await allocatePort();
+  const dbPort = await allocatePort();
+  env.E2E_WEB_ORIGIN = `http://127.0.0.1:${webPort}`;
+  env.E2E_API_ORIGIN = `http://127.0.0.1:${apiPort}`;
+  console.log(`Test frontend ${env.E2E_WEB_ORIGIN} · API ${env.E2E_API_ORIGIN}`);
   command("docker", ["info", "--format", "{{.ServerVersion}}"]);
   command(process.execPath, ["node_modules/typescript/bin/tsc", "-b"]);
   command(process.execPath, [
@@ -271,7 +262,6 @@ try {
     "--config",
     "e2e/vite.config.mjs",
   ]);
-  dbPort = await allocateDatabasePort();
   command("docker", [
     "create",
     "--name",
@@ -308,7 +298,7 @@ try {
     "--host",
     "127.0.0.1",
     "--port",
-    "3030",
+    String(webPort),
     "--strictPort",
   ]);
   await waitUntil(async () => {
@@ -318,12 +308,12 @@ try {
     if (
       !stripVTControlCharacters(
         readFileSync(path.join(artifacts, "frontend.log"), "utf8"),
-      ).includes("http://127.0.0.1:3030")
+      ).includes(env.E2E_WEB_ORIGIN)
     )
       return false;
     try {
       return (
-        await fetch("http://127.0.0.1:3030", {
+        await fetch(env.E2E_WEB_ORIGIN, {
           signal: AbortSignal.timeout(1500),
         })
       ).ok;

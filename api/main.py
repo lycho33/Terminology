@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
@@ -46,9 +47,10 @@ app.add_exception_handler(ApiProblem, api_problem_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(DriverError, database_error_handler)
 app.add_exception_handler(Neo4jError, database_error_handler)
+test_origin = os.getenv("E2E_WEB_ORIGIN")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3030", "http://127.0.0.1:3030"],
+    allow_origins=[test_origin] if test_origin else ["http://localhost:3030", "http://127.0.0.1:3030"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
