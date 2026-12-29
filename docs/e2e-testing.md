@@ -44,6 +44,12 @@ one. The image includes both ARM64 and AMD64 builds. This avoids the moving
 
 ## Run locally
 
+Leave the development containers running. Each run selects separate ports on
+`127.0.0.1` for the frontend, API, and disposable database. The runner prints the
+frontend and API addresses. The browser and Playwright helpers use the same API.
+The test preview blocks connections to other origins. Its build goes in a
+temporary directory so it cannot replace the normal frontend build.
+
 From the repository root:
 
 ```sh
@@ -104,8 +110,8 @@ container name in `last-run.json` to inspect and remove only that test instance.
 
 ## Troubleshooting
 
-- **Occupied ports:** The suite requires ports 3030 and 8000. Stop your own app
-  before testing. The runner refuses to reuse or terminate existing services.
+- **Occupied ports:** If another process takes a selected port during startup,
+  rerun the suite to select new ports. Leave your development services running.
 - **Docker unavailable:** Start Docker Desktop and confirm `docker info` works.
 - **Missing Python or browsers:** Run the setup command again. Check the required
   Python version.

@@ -1,6 +1,8 @@
 import { readApiError } from "./api-errors";
 import type { CreateTermInput, Term, UpdateTermInput } from "./terms/types";
 
+const apiOrigin = import.meta.env.E2E_API_ORIGIN ?? "http://localhost:8000";
+
 type MutationResponse = {
   term: unknown;
 };
@@ -11,7 +13,7 @@ export const searchTerms = async (
   let response: Response;
   try {
     response = await fetch(
-      `http://localhost:8000/terms/?${new URLSearchParams({ q: partialTermName })}`,
+      `${apiOrigin}/terms/?${new URLSearchParams({ q: partialTermName })}`,
     );
   } catch {
     throw new Error("Unable to reach the search service. Try again.");
@@ -48,7 +50,7 @@ export const getTerm = async (
   options?: Pick<RequestInit, "cache" | "signal">,
 ): Promise<Term> => {
   const response = await fetch(
-    `http://localhost:8000/terms/${encodeURIComponent(termName)}`,
+    `${apiOrigin}/terms/${encodeURIComponent(termName)}`,
     options,
   );
 
@@ -62,7 +64,7 @@ export const getTerm = async (
 export const createTerm = async (
   term: CreateTermInput,
 ): Promise<MutationResponse> => {
-  const response = await fetch(`http://localhost:8000/terms/`, {
+  const response = await fetch(`${apiOrigin}/terms/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -85,7 +87,7 @@ export const updateTerm = async (
   termInputs: UpdateTermInput,
 ): Promise<MutationResponse> => {
   const response = await fetch(
-    `http://localhost:8000/terms/${encodeURIComponent(termInputs.term)}`,
+    `${apiOrigin}/terms/${encodeURIComponent(termInputs.term)}`,
     {
       method: "PATCH",
       signal: termInputs.signal,
@@ -113,7 +115,7 @@ type DeleteResponse = {
 
 export const deleteTerm = async (termId: string): Promise<DeleteResponse> => {
   const response = await fetch(
-    `http://localhost:8000/terms/${encodeURIComponent(termId)}`,
+    `${apiOrigin}/terms/${encodeURIComponent(termId)}`,
     {
       method: "DELETE",
       headers: {
