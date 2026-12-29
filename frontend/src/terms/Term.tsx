@@ -8,7 +8,13 @@ import { fieldMessages, formMessages } from "../api-errors";
 import { termQueryKey, useTermContext } from "../hooks";
 import { DiagramConflictDialog } from "./DiagramConflictDialog";
 import { DiagramField, SavedDiagram } from "./DiagramField";
-import { canSaveDiagram, readDiagramDraft } from "./svg-preview";
+import { isOriginalSvgSubmit, readDiagramDraft } from "./svg-preview";
+import {
+  buildCreateTermInput,
+  canSaveDiagram,
+  compareSavedSvg,
+  planTermUpdate,
+} from "./term-save";
 import type { DeleteModalProps, Term, UpdateFormProps } from "./types";
 import { ValidationMessages } from "./ValidationMessages";
 
@@ -39,7 +45,7 @@ export const TermSearchForm = () => {
     create.setStatus("inactive");
   };
 
-  const handleSubmitClick = () => {
+  const handleOpenCreateTermForm = () => {
     search.setSearchTerm("");
     setSearchValidation("");
     create.resetError();
@@ -67,7 +73,7 @@ export const TermSearchForm = () => {
           aria-label="Create term"
           className="term-search__create-button"
           type="button"
-          onClick={handleSubmitClick}
+          onClick={handleOpenCreateTermForm}
         >
           <MdAdd aria-hidden="true" />
         </button>
@@ -108,27 +114,20 @@ export const CreateTermForm = () => {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (create.isPending || !canSaveDiagram(diagram, e.nativeEvent)) return;
-    const nextTerm = newTerm.trim();
-    const nextDefinition = newDefinition.trim();
+    if (create.isPending) return;
+    if (!canSaveDiagram(diagram, isOriginalSvgSubmit(e.nativeEvent))) return;
 
+    const input = buildCreateTermInput(newTerm, newDefinition, diagram.source);
     create.setStatus("pending");
-    create.createTerm(
-      {
-        name: nextTerm,
-        definition: nextDefinition || undefined,
-        diagram: diagram.source || undefined,
+    create.createTerm(input, {
+      onSuccess: () => {
+        setTerm(input.name);
+        create.setStatus("complete");
       },
-      {
-        onSuccess: () => {
-          setTerm(nextTerm);
-          create.setStatus("complete");
-        },
-        onError: () => {
-          create.setStatus("error");
-        },
+      onError: () => {
+        create.setStatus("error");
       },
-    );
+    });
   };
 
   return (
@@ -226,7 +225,7 @@ const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
   const [newDefinition, setNewDefinition] = useState(originalDefinition);
   const [newDiagram, setNewDiagram] = useState(originalDiagram);
   const diagram = useMemo(() => readDiagramDraft(newDiagram), [newDiagram]);
-  const diagramChanged = newDiagram !== originalDiagram;
+  const changedDiagram = newDiagram !== originalDiagram ? diagram : undefined;
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => pendingSvgSave.current?.abort(), []);
@@ -287,11 +286,12 @@ const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
       });
       if (signal.aborted) return;
 
-      if (stored.diagram === source) {
+      const result = compareSavedSvg(source, stored);
+      if (result.status === "confirmed") {
         onSaveConfirmed(stored.id);
         showStoredTerm(stored);
       } else {
-        setSaveCheck(stored.diagram ? { status: "conflict", stored } : { status: "missing" });
+        setSaveCheck(result);
       }
     } catch {
       if (!signal.aborted) setSaveCheck({ status: "unavailable" });
@@ -327,25 +327,23 @@ const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isBusy || saveCheck?.status === "conflict") return;
-    if (diagramChanged && !canSaveDiagram(diagram, e.nativeEvent)) return;
-
-    const nextTerm = newTerm.trim();
-    const nextDefinition = newDefinition.trim();
-    if (diagramChanged && diagram.preview && nextTerm === name &&
-      nextDefinition === originalDefinition.trim()) {
-      saveSvg(diagram.source);
+    if (changedDiagram && !canSaveDiagram(changedDiagram, isOriginalSvgSubmit(e.nativeEvent))) {
       return;
     }
 
-    update.updateTerm(
-      {
-        term: name,
-        newTerm: nextTerm,
-        definition: nextDefinition,
-        diagram: diagramChanged ? diagram.source : undefined,
-      },
-      { onSuccess: () => finishUpdate(nextTerm) },
+    const plan = planTermUpdate(
+      { name, definition: originalDefinition },
+      { name: newTerm, definition: newDefinition },
+      changedDiagram,
     );
+    if (plan.kind === "svg-only") {
+      saveSvg(plan.source);
+      return;
+    }
+
+    update.updateTerm(plan.input, {
+      onSuccess: () => finishUpdate(plan.input.newTerm),
+    });
   };
 
   const handleCancelUpdate = () => {
@@ -384,7 +382,7 @@ const UpdateTermForm = ({ onEditMode, onSaveConfirmed }: UpdateFormProps) => {
           className="term-card__update-button"
           type="submit"
           disabled={isBusy || saveCheck?.status === "conflict" ||
-            (diagramChanged && !canSaveDiagram(diagram))}
+            (changedDiagram && !canSaveDiagram(changedDiagram))}
         >
           {update.isPending ? "Updating..." : "Update"}
         </button>

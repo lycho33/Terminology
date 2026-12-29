@@ -122,6 +122,22 @@ for (const { mode, method, saveLabel } of saveCases) {
   });
 }
 
+test("Editing the definition and SVG together sends one full update", async ({ page, request }) => {
+  const original = await savedTerm(request, "mixed edit", { definition: "Before" });
+  const writes = watchWrites(page, "PATCH", termUrl(original.name));
+  await page.goto("/");
+  await openEdit(page, original);
+  await page.getByRole("textbox", { name: "Definition", exact: true }).fill("  After  ");
+  await source(page).fill(submitted);
+  await button(page, "Update").click();
+  await expectImage(savedSvg(page));
+
+  expect(writes).toEqual([{ name: original.name, definition: "After", diagram: submitted }]);
+  expect(await readTerm(request, original.name)).toEqual({
+    ...original, definition: "After", diagram: submitted,
+  });
+});
+
 test("Malformed SVG: show a validation message, keep the source, and send no create request", async ({ page, request }) => {
   const name = newName("invalid SVG");
   const writes = watchWrites(page, "POST", `${API}/terms/`);

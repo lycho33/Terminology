@@ -1,6 +1,5 @@
 import { readApiError } from "./api-errors";
-import type { UpdateTermInput } from "./hooks";
-import type { Term } from "./terms/types";
+import type { CreateTermInput, Term, UpdateTermInput } from "./terms/types";
 
 type MutationResponse = {
   term: unknown;
@@ -62,11 +61,9 @@ export const getTerm = async (
   return await response.json();
 };
 
-export const createTerm = async (term: {
-  name: string;
-  definition?: string;
-  diagram?: string;
-}): Promise<MutationResponse> => {
+export const createTerm = async (
+  term: CreateTermInput,
+): Promise<MutationResponse> => {
   const response = await fetch(`http://localhost:8000/terms/`, {
     method: "POST",
     headers: {

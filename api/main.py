@@ -7,8 +7,9 @@ from neo4j import Driver, GraphDatabase
 from neo4j.exceptions import ConstraintError, DriverError, Neo4jError
 import httpx
 
+from . import term_store
 from .config import Settings
-from .database import get_driver, query_rows, scalar_result
+from .database import get_driver, scalar_result
 from .errors import (
     ApiProblem,
     ErrorResponse,
@@ -17,7 +18,7 @@ from .errors import (
     validation_error_handler,
 )
 from .nodes import TermNode
-from .models import ModelChatRequest, Term, UpdateTermRequest
+from .models import ModelChatRequest, Term, UpdateTermRequest, canonical_term_name
 
 
 @asynccontextmanager
@@ -30,10 +31,7 @@ async def lifespan(app: FastAPI):
     )
     try:
         await run_in_threadpool(driver.verify_connectivity)
-        await run_in_threadpool(
-            driver.execute_query,
-            "CREATE CONSTRAINT term_name_unique IF NOT EXISTS FOR (t:Term) REQUIRE t.name IS UNIQUE",
-        )
+        await run_in_threadpool(term_store.ensure_name_constraint, driver)
         app.state.driver = driver
         yield # Startup is complete
     finally:
@@ -63,15 +61,7 @@ def read_root():
 
 @app.get("/terms/", response_model=list[TermNode])
 def search_terms(q: str, driver: Driver = Depends(get_driver)):
-    rows = query_rows(
-        driver,
-        """
-        MATCH (t:Term)
-        WHERE toLower(t.name) CONTAINS toLower($name)
-        RETURN t.id AS id, t.name AS name, t.definition AS definition, t.diagram AS diagram
-    """,
-        {"name": q.strip()},
-    )
+    rows = term_store.search_by_name(driver, q.strip())
     if not rows:
         raise ApiProblem(404, "TERM_NOT_FOUND", "Term not found.")
     return [TermNode(**row) for row in rows]
@@ -79,14 +69,7 @@ def search_terms(q: str, driver: Driver = Depends(get_driver)):
 
 @app.get("/terms/{term_name:path}")
 def get_term(term_name: str, driver: Driver = Depends(get_driver)):
-    rows = query_rows(
-        driver,
-        """
-        MATCH (t:Term {name: $name})
-        RETURN t.id AS id, t.name AS name, t.definition AS definition, t.diagram AS diagram
-    """,
-        {"name": term_name.capitalize()},
-    )
+    rows = term_store.find_by_name(driver, canonical_term_name(term_name))
     if not rows:
         raise ApiProblem(404, "TERM_NOT_FOUND", "Term not found.")
     return TermNode(**rows[0])
@@ -95,19 +78,12 @@ def get_term(term_name: str, driver: Driver = Depends(get_driver)):
 @app.post("/terms/", status_code=status.HTTP_201_CREATED)
 def create_term(payload: Term, driver: Driver = Depends(get_driver)):
     term = TermNode(
-        name=payload.name.capitalize(),
+        name=canonical_term_name(payload.name),
         definition=payload.definition,
         diagram=payload.diagram,
     )
     try:
-        rows = query_rows(
-            driver,
-            """
-            CREATE (t:Term {id: $id, name: $name, definition: $definition, diagram: $diagram})
-            RETURN t.id AS id, t.name AS name, t.definition AS definition, t.diagram AS diagram
-        """,
-            term.model_dump(),
-        )
+        rows = term_store.insert_term(driver, term)
     except ConstraintError as exc:
         raise ApiProblem(
             409, "TERM_ALREADY_EXISTS", "A term with this name already exists.", "name"
@@ -124,23 +100,12 @@ def update_term(
     term_name: str, payload: UpdateTermRequest, driver: Driver = Depends(get_driver)
 ):
     try:
-        rows = query_rows(
+        rows = term_store.update_by_name(
             driver,
-            """
-            MATCH (t:Term {name: $current_name})
-            SET t.name = CASE WHEN $updated_name IS NOT NULL THEN $updated_name ELSE t.name END,
-                t.definition = CASE WHEN $updated_definition IS NOT NULL THEN $updated_definition ELSE t.definition END,
-                t.diagram = CASE WHEN $updated_diagram IS NOT NULL THEN $updated_diagram ELSE t.diagram END
-            RETURN t.name AS name, t.definition AS definition, t.diagram AS diagram
-        """,
-            {
-                "current_name": term_name.capitalize(),
-                "updated_name": payload.name.capitalize()
-                if payload.name is not None
-                else None,
-                "updated_definition": payload.definition,
-                "updated_diagram": payload.diagram,
-            },
+            canonical_term_name(term_name),
+            new_name=canonical_term_name(payload.name) if payload.name is not None else None,
+            definition=payload.definition,
+            diagram=payload.diagram,
         )
     except ConstraintError as exc:
         raise ApiProblem(
@@ -153,15 +118,7 @@ def update_term(
 
 @app.delete("/terms/{term_id}")
 def delete_term(term_id: str, driver: Driver = Depends(get_driver)):
-    rows = query_rows(
-        driver,
-        """
-        MATCH (t:Term {id: $term_id})
-        DETACH DELETE t
-        RETURN count(t) AS deleted_count
-    """,
-        {"term_id": term_id},
-    )
+    rows = term_store.delete_by_id(driver, term_id)
     if not rows or rows[0]["deleted_count"] == 0:
         raise ApiProblem(404, "TERM_NOT_FOUND", "Term not found. Cannot delete.")
     return {"result": scalar_result(rows)}

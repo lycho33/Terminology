@@ -1,7 +1,6 @@
 import type { ApiIssue } from "./api-errors";
 import { createContext } from "react";
-import type { UpdateTermInput } from "./hooks";
-import type { CreateTermInput, Term } from "./terms/types";
+import type { CreateTermInput, Term, UpdateTermInput } from "./terms/types";
 
 export type CreateStatusEnum =
   | "active"
