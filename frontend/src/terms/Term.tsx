@@ -86,7 +86,7 @@ export const TermSearchForm = () => {
   );
 };
 
-export const CreateTermForm = () => {
+const CreateTermForm = () => {
   const { term } = useTermContext();
   const { setTerm, create } = term;
 
@@ -731,7 +731,7 @@ export const TermCard = () => {
   );
 };
 
-export const TermCardSkeleton = () => {
+const TermCardSkeleton = () => {
   return (
     <div className="term-card term-card--loading" role="status">
       <span className="skeleton skeleton--short" />

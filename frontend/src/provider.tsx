@@ -7,7 +7,7 @@ import {
   useSearchTerm,
   useUpdateTerm,
 } from "./hooks";
-import { isApiError } from "./actions";
+import { isApiError } from "./api-errors";
 
 export const TermProvider = ({ children }: { children: ReactNode }) => {
   const [term, setTerm] = useState<string>("");
@@ -18,8 +18,7 @@ export const TermProvider = ({ children }: { children: ReactNode }) => {
     data: terms,
     error: searchError,
     isError: isSearchError,
-    isLoading: isLoadingSearch,
-    isSuccess: isLoadingSuccess,
+    isSuccess: isSearchSuccess,
     isFetching: isFetchingSearch,
     refetch: refetchSearch,
   } = useSearchTerm(searchTerm);
@@ -71,8 +70,7 @@ export const TermProvider = ({ children }: { children: ReactNode }) => {
             },
             isFetching: isFetchingSearch,
             isError: isSearchError,
-            isLoading: isLoadingSearch,
-            isSuccess: isLoadingSuccess,
+            isSuccess: isSearchSuccess,
             errorMessage: searchError?.message ?? null,
             errorStatus: isApiError(searchError) ? searchError.status : null,
             errorCode: isApiError(searchError)

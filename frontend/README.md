@@ -1,73 +1,37 @@
-# React + TypeScript + Vite
+# Terminology frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React app searches for terms, shows saved diagrams and submits edits.
+[Vite](vite.config.ts) serves the development app on port 3030.
+[HTTP actions](src/actions.tsx) send requests to the API on port 8000.
 
-Currently, two official plugins are available:
+## Run the frontend
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Run these commands from the repository root. Use this option when the API
+is already running and port 3030 is free.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci --prefix frontend
+npm run dev --prefix frontend
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open [Terminology](http://localhost:3030). The development server does not
+start FastAPI or Neo4j. To start all three services together, use the
+[container instructions](../README.md#running-the-containers) instead.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Check a change
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+From the repository root, install dependencies with `npm ci --prefix frontend`
+if necessary. Then run the checks.
+
+```sh
+npm test --prefix frontend
+npm run lint --prefix frontend
+npm run build --prefix frontend
 ```
+
+The [lint configuration](eslint.config.js) covers the application and test
+runner. The build checks TypeScript before Vite creates the production files.
+
+For browser tests, stop local servers on ports 3030 and 8000. Follow the
+[E2E guide](../docs/e2e-testing.md). The test runner starts its own application
+and database.

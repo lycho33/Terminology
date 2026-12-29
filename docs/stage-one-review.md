@@ -56,8 +56,8 @@ not returned. Existing text-only HTTP errors still have a frontend fallback.
 | `INVALID_JSON` | 422 | Request JSON cannot be read. |
 | `INVALID_VALUE` | 422 | Other request validation failure. |
 | `TERM_ALREADY_EXISTS` | 409 | The term name conflicts with an existing term. |
-| `TERM_NOT_FOUND` | 404 | Lookup, update, or deletion found no term. |
-| `DATABASE_UNAVAILABLE` | 503 | Connection is unavailable or the session expired. |
+| `TERM_NOT_FOUND` | 404 | Search, lookup, update or deletion found no term. |
+| `DATABASE_UNAVAILABLE` | 503 | No connection or the session expired. |
 | `DATABASE_ERROR` | 500 | Other database operation failure. |
 
 ## Package scope

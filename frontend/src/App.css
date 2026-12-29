@@ -347,13 +347,6 @@
   opacity: 0.55;
 }
 
-.term-card__update-form {
-  align-items: center;
-  display: flex;
-  gap: clamp(0.5rem, 1vi, 0.875rem);
-  width: 100%;
-}
-
 .term-card__edit-form {
   display: grid;
   gap: 22px;
@@ -584,11 +577,6 @@
 
   .term-card h2 {
     font-size: 32px;
-  }
-
-  .term-card__update-form {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .term-card__edit-title-row {

@@ -12,21 +12,28 @@ flowchart LR
     user --> ui
     ui <--> api
     api <--> db
-    api <--> model_router
-    model_router <--> Qwen3-Coder-30B-A3B-Instruct-UD-IQ1_M
-    model_router <--> open_model_2
+    api -->|POST /model/chat| host["Host model server on port 9001"]
+    api -->|GET /model/health| health["llama-cpp on port 9000"]
 ```
 
-The user creates, reads, updates, and deletes terms through the React UI. React sends those requests to FastAPI, which reads or writes term data in Neo4j and exchanges prompts and responses with a small open model.
+React sends term requests to FastAPI. The API uses the Neo4j driver to read
+and write terms. The diagram shows the two model request targets in
+[the API](api/main.py). The [Compose file](docker-compose.yml) does not start
+either model server. A health check on port 9000 cannot confirm that the
+chat server on port 9001 is available.
 
 ## CRUD and persistence boundaries
 
-| User action       | HTTP request                | Persistence path                           |
-| ----------------- | --------------------------- | ------------------------------------------ |
-| Search for a term | `GET /terms/{term_name}`    | Neo4j driver + Cypher `MATCH`                      |
-| Create a term     | `POST /terms/`              | Neo4j driver + Cypher `CREATE`        |
-| Edit a term       | `PATCH /terms/{term_name}`  | Neo4j driver + Cypher `MATCH`/`SET`   |
-| Delete a term     | `DELETE /terms/{term_id}` | Neo4j driver + Cypher `DETACH DELETE` |
+| User action   | HTTP request                | Neo4j operation  |
+| ------------- | --------------------------- | ---------------- |
+| Search names  | `GET /terms/?q=graph`       | `MATCH` contains |
+| Open one term | `GET /terms/{term_name}`    | `MATCH` by name  |
+| Create a term | `POST /terms/`              | `CREATE`         |
+| Edit a term   | `PATCH /terms/{term_name}`  | `MATCH` / `SET`  |
+| Delete a term | `DELETE /terms/{term_id}`   | `DETACH DELETE`  |
+
+Search trims the query and matches any part of a name without regard to case.
+Opening a result uses its full name. Deletion uses the term ID.
 
 ## Where we're heading (working sketches)
 
